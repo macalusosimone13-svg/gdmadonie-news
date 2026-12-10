@@ -159,12 +159,25 @@ export type Grafica =
   | { tipo: 'numero'; tag: string; dato: string; etichetta: string; titolo: string; sotto: string; fonte: string }
   | { tipo: 'sondaggio'; tag: string; titolo: string; righe: [string, number, number | null][]; nota: string }
   | { tipo: 'termometro'; tag: string; titolo: string; coalizioni: [string, number, number, number][]; liste: [string, number, string][]; nota: string }
-  | { tipo: 'ars'; tag: string; titolo: string; sotto: string; fav: number; con: number; ast: number; data: string };
+  | { tipo: 'ars'; tag: string; titolo: string; sotto: string; fav: number; con: number; ast: number; data: string }
+  | { tipo: 'foto'; tag: string; titolo: string; sotto: string; fonte: string; foto?: string };
 
 export async function grafica(g: Grafica) {
   const F = await prepara();
-  let corpo = fondo() + testata(F);
-  if (g.tipo === 'testo') {
+  let corpo = fondo();
+  if (g.tipo === 'foto' && g.foto) {
+    // foto della notizia sopra (dal sito), sfumata nel blu; testo sotto
+    corpo += `<image href="${g.foto}" x="0" y="10" width="${W}" height="720" preserveAspectRatio="xMidYMid slice"/>`;
+    corpo += `<defs><linearGradient id="v" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${NOTTE}" stop-opacity="0.6"/><stop offset="0.25" stop-color="${NOTTE}" stop-opacity="0"/><stop offset="0.55" stop-color="#0F1B3A" stop-opacity="0"/><stop offset="1" stop-color="#0F1B3A" stop-opacity="1"/></linearGradient></defs>`;
+    corpo += `<rect x="0" y="10" width="${W}" height="721" fill="url(#v)"/><rect width="${W}" height="10" fill="${ACC}"/>`;
+  }
+  corpo += testata(F);
+  if (g.tipo === 'foto') {
+    const b = bloccoTitolo(F, g.titolo, g.sotto, 560, 80, 54, 36);
+    const y = Math.min(640, H - 120 - (44 + b.h));
+    corpo += etichetta(F, g.tag, L, y) + scriviBlocco(F, b, y + 44);
+    corpo += piede(F, 'Fonte: ' + g.fonte, 46, 22, 0.75);
+  } else if (g.tipo === 'testo') {
     const basso = g.ultimora ? 300 : 140, alto = 170;
     const b = bloccoTitolo(F, g.titolo, g.sotto, H - basso - alto - 50, 94, 62, 40);
     const tot = 44 + b.h;
