@@ -1,0 +1,13 @@
+-- Tabella dei post social automatici (migrazione "social_uscite" applicata l'11/12/2026, qui come promemoria).
+create table if not exists public.social_uscite (
+  id uuid primary key default gen_random_uuid(),
+  created_at timestamptz not null default now(),
+  slot text, tipo text, fonti jsonb not null default '[]'::jsonb,
+  titolo text, didascalia text, fb text, image_url text, r2_key text, grafica jsonb,
+  voto int, motivo text, stato text not null default 'invio', esito text,
+  pubblicata_at timestamptz, immagine_cancellata_at timestamptz
+);
+create index if not exists social_uscite_created_idx on public.social_uscite (created_at desc);
+alter table public.social_uscite enable row level security;
+create policy social_uscite_admin_lettura on public.social_uscite for select to authenticated
+  using (exists (select 1 from public.profiles p where p.id = auth.uid() and p.role = 'admin'));
