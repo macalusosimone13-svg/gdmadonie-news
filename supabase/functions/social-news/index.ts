@@ -83,7 +83,7 @@ async function gemini(system: string, testo: string, temperature = 0.3) {
 }
 
 // ---------------------------- titoli quasi uguali ---------------------------
-const VUOTE = new Set(['della', 'delle', 'dello', 'degli', 'dalla', 'dalle', 'nella', 'nelle', 'sulla', 'sulle', 'alla', 'alle', 'con', 'per', 'dopo', 'dai', 'dei', 'del', 'che', 'una', 'uno', 'gli', 'tra', 'fra', 'sono', 'come', 'anche', 'piu', 'via', 'ecco', 'ora', 'sul', 'sui', 'nel', 'nei', 'dal', 'all', 'non', 'suo', 'sua']);
+const VUOTE = new Set(['della', 'delle', 'dello', 'degli', 'dalla', 'dalle', 'nella', 'nelle', 'sulla', 'sulle', 'alla', 'alle', 'con', 'per', 'dopo', 'dai', 'dei', 'del', 'che', 'una', 'uno', 'gli', 'tra', 'fra', 'sono', 'come', 'anche', 'piu', 'via', 'ecco', 'ora', 'sul', 'sui', 'nel', 'nei', 'dal', 'all', 'non', 'suo', 'sua', 'regione', 'regionale', 'siciliana', 'sicilia', 'governo', 'italia', 'comune', 'sindaco', 'milioni', 'euro', 'anni', 'oggi', 'dice', 'dopo', 'stato', 'nuovo', 'nuova']);
 const norm = (s: unknown) => String(s ?? '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
 const chiavi = (s: unknown) => new Set(norm(s).split(' ').filter((w) => w.length > 2 && !VUOTE.has(w)));
 function simili(a: Set<string>, b: Set<string>, soglia = 0.5) {
@@ -94,22 +94,22 @@ function simili(a: Set<string>, b: Set<string>, soglia = 0.5) {
 }
 
 // ------------------------------- le notizie ---------------------------------
-type Notizia = { id: string; fid: string; luogo: string; fonte: string; ora: string; titolo: string; breve: string; testo: string; link: string };
+type Notizia = { id: string; fid: string; luogo: string; fonte: string; ora: string; titolo: string; breve: string; testo: string; link: string; img: string };
 const slugTitolo = (t: string) => { let s = norm(t).replace(/ /g, '-'); if (s.length > 70) s = s.slice(0, 70).replace(/-[^-]*$/, ''); return s || 'notizia'; };
 
 async function candidate(sb: any, da: string): Promise<Notizia[]> {
   const [{ data: p }, { data: w }, { data: n }, { data: c }] = await Promise.all([
-    sb.from('posts').select('id, slug, title, excerpt, content, category, source_name, published_date').eq('source_type', 'rassegna').eq('status', 'published').in('category', ['politica_nazionale', 'politica_regionale']).gte('published_date', da).order('published_date', { ascending: false }).limit(260),
-    sb.from('sicilia_watch').select('id, title, excerpt, content, source_name, published_date').gte('published_date', da).order('published_date', { ascending: false }).limit(80),
-    sb.from('comuni_notizie').select('id, comune_slug, titolo, riassunto, fonte_nome, published_date').eq('stato', 'pubblicata').gte('published_date', da).order('published_date', { ascending: false }).limit(60),
+    sb.from('posts').select('id, slug, title, excerpt, content, category, source_name, published_date, image_url').eq('source_type', 'rassegna').eq('status', 'published').in('category', ['politica_nazionale', 'politica_regionale']).gte('published_date', da).order('published_date', { ascending: false }).limit(260),
+    sb.from('sicilia_watch').select('id, title, excerpt, content, source_name, published_date, image_url').gte('published_date', da).order('published_date', { ascending: false }).limit(80),
+    sb.from('comuni_notizie').select('id, comune_slug, titolo, riassunto, fonte_nome, published_date, image_url').eq('stato', 'pubblicata').gte('published_date', da).order('published_date', { ascending: false }).limit(60),
     sb.from('comuni').select('slug, nome'),
   ]);
   const nomi = new Map((c || []).map((x: any) => [x.slug, x.nome]));
   const ora = (d: string) => new Intl.DateTimeFormat('it-IT', { timeZone: 'Europe/Rome', hour: '2-digit', minute: '2-digit' }).format(new Date(d));
   const out: Notizia[] = [];
-  for (const x of n || []) out.push({ id: 'P' + x.id.slice(0, 8), fid: 'paesi:' + x.id, luogo: 'Madonie, ' + (nomi.get(x.comune_slug) || x.comune_slug), fonte: pulisci(x.fonte_nome, 60), ora: ora(x.published_date), titolo: pulisci(x.titolo, 200), breve: pulisci(x.riassunto, 160), testo: pulisci(x.riassunto, 4000), link: `${SITO}/paesi/${x.comune_slug}/${slugTitolo(x.titolo)}-${String(x.id).slice(0, 8)}` });
-  for (const x of p || []) out.push({ id: 'R' + x.id.slice(0, 8), fid: 'posts:' + x.id, luogo: x.category === 'politica_regionale' ? 'Sicilia' : 'Italia', fonte: pulisci(x.source_name, 60), ora: ora(x.published_date), titolo: pulisci(x.title, 200), breve: pulisci(x.excerpt, 140), testo: pulisci(x.content || x.excerpt, 4000), link: `${SITO}/articolo/${x.slug || x.id}` });
-  for (const x of w || []) out.push({ id: 'W' + x.id.slice(0, 8), fid: 'watch:' + x.id, luogo: 'Sicilia', fonte: pulisci(x.source_name, 60), ora: ora(x.published_date), titolo: pulisci(x.title, 200), breve: pulisci(x.excerpt, 140), testo: pulisci(x.content || x.excerpt, 4000), link: `${SITO}/rassegna-stampa/regionale` });
+  for (const x of n || []) out.push({ id: 'P' + x.id.slice(0, 8), fid: 'paesi:' + x.id, luogo: 'Madonie, ' + (nomi.get(x.comune_slug) || x.comune_slug), fonte: pulisci(x.fonte_nome, 60), ora: ora(x.published_date), titolo: pulisci(x.titolo, 200), breve: pulisci(x.riassunto, 160), testo: pulisci(x.riassunto, 4000), link: `${SITO}/paesi/${x.comune_slug}/${slugTitolo(x.titolo)}-${String(x.id).slice(0, 8)}`, img: x.image_url || '' });
+  for (const x of p || []) out.push({ id: 'R' + x.id.slice(0, 8), fid: 'posts:' + x.id, luogo: x.category === 'politica_regionale' ? 'Sicilia' : 'Italia', fonte: pulisci(x.source_name, 60), ora: ora(x.published_date), titolo: pulisci(x.title, 200), breve: pulisci(x.excerpt, 140), testo: pulisci(x.content || x.excerpt, 4000), link: `${SITO}/articolo/${x.slug || x.id}`, img: x.image_url || '' });
+  for (const x of w || []) out.push({ id: 'W' + x.id.slice(0, 8), fid: 'watch:' + x.id, luogo: 'Sicilia', fonte: pulisci(x.source_name, 60), ora: ora(x.published_date), titolo: pulisci(x.title, 200), breve: pulisci(x.excerpt, 140), testo: pulisci(x.content || x.excerpt, 4000), link: `${SITO}/rassegna-stampa/regionale`, img: x.image_url || '' });
   return out;
 }
 
@@ -139,7 +139,7 @@ Come si giudica l'importanza (voto da 1 a 10):
 NON scegliere MAI fatti SENSIBILI: arresti, indagini, inchieste, processi, condanne, mafia, incidenti, morti, violenze, oppure accuse o attacchi personali a una persona con nome e cognome. Tra i fatti NON sensibili scegli il piu' importante. Metti "sensibile": true solo se il fatto che hai scelto lo e' comunque.
 Non scegliere fatti gia' pubblicati (elenco GIA' PUBBLICATI), a meno che ci sia uno sviluppo nuovo e concreto.
 
-Rispondi SOLO con JSON: {"ids": ["ID", ...], "fatto": "il fatto in una riga", "testate": numero di testate diverse, "voto": 1-10, "sensibile": true/false, "motivo": "perche' in una riga"}. Se non c'e' niente di adatto: {"ids": [], "voto": 0}.`;
+Rispondi SOLO con JSON: {"id_principale": "ID della riga che racconta meglio il fatto", "ids": ["ID", ...] (SOLO le righe che raccontano ESATTAMENTE lo stesso fatto, compreso id_principale; niente righe su altri fatti), "fatto": "il fatto in una riga", "testate": numero di testate diverse, "voto": 1-10, "sensibile": true/false, "motivo": "perche' in una riga"}. Se non c'e' niente di adatto: {"id_principale": "", "ids": [], "voto": 0}.`;
 
 const SCRITTURA = `${REGOLE}
 Scrivi il post su UN fatto, usando SOLO il materiale fornito.
@@ -228,16 +228,40 @@ async function pulizia(sb: any) {
   return n;
 }
 
+// ------------------------------- foto dal sito -------------------------------
+// Simone (11/12/2026): "usiamo le foto direttamente dal mio sito". La foto e'
+// quella che la notizia ha gia' sul sito (rassegna, paesi); se manca, e' troppo
+// piccola o non si scarica, il post esce nella versione solo testo.
+async function fotoDelSito(l: Notizia[]) {
+  const pub = (Deno.env.get('R2_PUBLIC_URL') || '').replace(/\/$/, '');
+  const ordinate = [...l.filter((x) => x.img && pub && x.img.startsWith(pub)), ...l.filter((x) => x.img && !(pub && x.img.startsWith(pub)))];
+  for (const x of ordinate.slice(0, 4)) {
+    if (/\.(mp4|mov|webm|gif|svg)(\?|$)/i.test(x.img)) continue;
+    try {
+      const r = await fetch(x.img, { signal: AbortSignal.timeout(10000) });
+      const tipo = (r.headers.get('content-type') || '').split(';')[0].trim();
+      if (!r.ok || !/^image\/(jpeg|jpg|png|webp)$/.test(tipo)) continue;
+      const b = new Uint8Array(await r.arrayBuffer());
+      if (b.length < 25000 || b.length > 6000000) continue;
+      let s = '';
+      for (let i = 0; i < b.length; i += 32768) s += String.fromCharCode(...b.subarray(i, i + 32768));
+      return { dataUri: `data:${tipo === 'image/jpg' ? 'image/jpeg' : tipo};base64,${btoa(s)}`, url: x.img, fonte: x.fonte };
+    } catch { /* prova la prossima */ }
+  }
+  return null;
+}
+
 // ------------------------------- pubblicazione -------------------------------
 type Post = { slot: string; tipo: string; fonti: string[]; titolo: string; g: Grafica; caption: string; fb: string; voto?: number; motivo?: string };
 
 async function pubblica(sb: any, p: Post, prova: boolean) {
   const jpg = await grafica(p.g);
   const { key, url } = await caricaR2(jpg, prova ? 'social-prova' : 'social');
-  const riga = { slot: p.slot, tipo: p.tipo, fonti: p.fonti, titolo: p.titolo, didascalia: p.caption, fb: p.fb, image_url: url, r2_key: key, voto: p.voto ?? null, motivo: p.motivo ?? null, stato: prova ? 'prova' : 'invio', grafica: p.g };
+  const salvata = p.g.tipo === 'foto' ? { ...p.g, foto: (p.g as any).foto_url || 'foto' } : p.g;
+  const riga = { slot: p.slot, tipo: p.tipo, fonti: p.fonti, titolo: p.titolo, didascalia: p.caption, fb: p.fb, image_url: url, r2_key: key, voto: p.voto ?? null, motivo: p.motivo ?? null, stato: prova ? 'prova' : 'invio', grafica: salvata };
   const { data: ins, error } = await sb.from('social_uscite').insert(riga).select('id').single();
   if (error) throw new Error('social_uscite: ' + error.message);
-  if (prova) return { prova: true, id: ins.id, immagine: url, caption: p.caption, fb: p.fb, grafica: p.g };
+  if (prova) return { prova: true, id: ins.id, immagine: url, caption: p.caption, fb: p.fb, grafica: salvata };
   const hook = (Deno.env.get('MAKE_WEBHOOK_URL') || '').trim();
   if (!hook) {
     await sb.from('social_uscite').update({ stato: 'senza_webhook' }).eq('id', ins.id);
@@ -277,9 +301,24 @@ async function notizia(sb: any, slot: string, ore: number, sogliaVoto: number, p
   if (!l.length) return { saltato: 'nessuna notizia nuova' };
   if (slot === 'ultimora' && gruppoMax(l) < 3) return { saltato: 'nessun fatto ripreso da almeno 3 testate' };
   l = l.slice(0, 300);
+  // codici semplici e in ordine (N1, N2...): con codici lunghi l'IA li confonde
+  l.forEach((x, i) => { x.id = 'N' + (i + 1); });
   const elenco = l.map((x) => `${x.id} | ${x.luogo} | ${x.fonte} | ${x.ora} | ${x.titolo}${x.breve ? ' — ' + x.breve : ''}`).join('\n');
   const s = await gemini(SCELTA, `GIA' PUBBLICATI:\n${gia.titoli.map((t) => '- ' + t.replace(/\*\*/g, '')).join('\n') || '(nessuno)'}\n\nELENCO:\n${elenco}`, 0.2);
-  const scelte = l.filter((x) => (s?.ids || []).includes(x.id));
+  // la notizia principale e le altre righe sullo stesso fatto si ritrovano anche
+  // confrontando le parole: l'IA a volte sbaglia i codici. Vince la riga che ha piu'
+  // parole in comune con il fatto descritto dall'IA (a parita', quella indicata da lei).
+  const kf = chiavi(s?.fatto || '');
+  const comuni = (a: Set<string>, b: Set<string>) => { let c = 0; for (const w of a) if (b.has(w)) c++; return c; };
+  const ids = new Set<string>([s?.id_principale, ...(s?.ids || [])].filter(Boolean));
+  let princ: Notizia | undefined, meglio = -1;
+  for (const x of l) {
+    const pt = comuni(chiavi(x.titolo + ' ' + x.breve), kf) + (x.id === s?.id_principale ? 0.5 : ids.has(x.id) ? 0.25 : 0);
+    if (pt > meglio) { meglio = pt; princ = x; }
+  }
+  if (meglio < 2) princ = undefined;
+  const kp = princ ? chiavi(princ.titolo) : new Set<string>();
+  const scelte = princ ? [princ, ...l.filter((x) => x !== princ && (comuni(chiavi(x.titolo), kp) >= 3 || (ids.has(x.id) && comuni(chiavi(x.titolo), kp) >= 2 && comuni(chiavi(x.titolo + ' ' + x.breve), kf) >= 2)))].slice(0, 4) : [];
   const voto = Number(s?.voto || 0);
   if (!scelte.length) return { saltato: 'l\'IA non ha trovato niente di adatto', voto };
   if (s?.sensibile) {
@@ -303,9 +342,13 @@ async function notizia(sb: any, slot: string, ore: number, sogliaVoto: number, p
   const link = (scelte.find((x) => x.fid.startsWith('paesi:')) || scelte.find((x) => x.fid.startsWith('posts:')) || scelte[0]).link;
   const did = String(t.didascalia).trim().replace(/^❗?\s*/, '❗ ');
   const c = chiusura(fonte, link);
-  const g: Grafica = t.tipo === 'numero'
+  const ultimora = slot === 'ultimora' || voto >= 9;
+  const foto = ultimora ? null : await fotoDelSito(scelte);
+  const g: Grafica = foto
+    ? ({ tipo: 'foto', tag: t.tag, titolo: t.titolo, sotto: t.sotto || '', fonte: `${fonte} · Foto: ${foto.fonte || 'dal sito'}`, foto: foto.dataUri, foto_url: foto.url } as Grafica)
+    : t.tipo === 'numero'
     ? { tipo: 'numero', tag: t.tag, dato: t.dato, etichetta: t.etichetta || '', titolo: t.titolo, sotto: t.sotto || '', fonte }
-    : { tipo: 'testo', tag: t.tag, titolo: t.titolo, sotto: t.sotto || '', fonte, ultimora: slot === 'ultimora' || voto >= 9 };
+    : { tipo: 'testo', tag: t.tag, titolo: t.titolo, sotto: t.sotto || '', fonte, ultimora };
   return pubblica(sb, { slot, tipo: slot === 'ultimora' ? 'ultimora' : 'notizia', fonti: scelte.map((x) => x.fid), titolo: t.titolo, g, caption: did + c.ig, fb: did + c.fb, voto, motivo: s.motivo }, prova);
 }
 
