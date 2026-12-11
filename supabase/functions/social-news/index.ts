@@ -142,7 +142,7 @@ Non scegliere fatti gia' pubblicati (elenco GIA' PUBBLICATI), a meno che ci sia 
 Rispondi SOLO con JSON: {"id_principale": "ID della riga che racconta meglio il fatto", "ids": ["ID", ...] (SOLO le righe che raccontano ESATTAMENTE lo stesso fatto, compreso id_principale; niente righe su altri fatti), "fatto": "il fatto in una riga", "testate": numero di testate diverse, "voto": 1-10, "sensibile": true/false, "motivo": "perche' in una riga"}. Se non c'e' niente di adatto: {"id_principale": "", "ids": [], "voto": 0}.`;
 
 const SCRITTURA = `${REGOLE}
-Scrivi il post su UN fatto, usando SOLO il materiale fornito.
+Scrivi il post su UN fatto, usando SOLO il materiale fornito: il riassunto completo dei fatti e gli articoli originali. Scegli i dettagli piu' importanti e concreti (cifre, date, luoghi, chi decide) e spiegali in modo che anche chi non conosce la vicenda capisca di cosa si parla.
 
 REGOLE FERREE:
 - Voce giornalistica neutra, in terza persona. Nessun commento, giudizio o proposta. Mai la prima persona plurale, mai nominare i Giovani Democratici o GD Madonie.
@@ -161,6 +161,23 @@ Campi del JSON:
 - "didascalia": per Instagram, 2-4 paragrafi brevi separati da una riga vuota. Il primo comincia con "❗ " e dice il fatto. Puoi chiudere con una domanda ai lettori solo se viene naturale. Max 700 caratteri. NON scrivere la fonte ne' il sito: li aggiungiamo noi.
 
 Rispondi SOLO con il JSON: {"tag","titolo","sotto","tipo","dato","etichetta","didascalia"}.`;
+
+// Primo passo della scrittura: lo stesso riassunto fedele e completo che fa
+// l'IA del sito quando si rielabora una notizia (redazione-ai, modo "comment"),
+// ma su TUTTI gli articoli che raccontano il fatto. Simone (11/12/2026): l'IA
+// dei social deve avere "piu' visione della notizia", come quella del sito.
+const SINTESI = `Sei un redattore di cronaca. Ti vengono forniti uno o piu' articoli di giornale che raccontano LO STESSO fatto. Scrivi in italiano un unico riassunto fedele e completo che metta insieme tutto quello che dicono.
+
+REGOLE:
+1. Voce giornalistica neutra, in terza persona. Nessun commento, giudizio od opinione.
+2. Riprendi TUTTO il contenuto rilevante, dall'inizio alla fine: chi, cosa, dove, quando, perche', e poi tutti gli sviluppi, i numeri, le date, i nomi, le cifre e le posizioni delle varie parti. Se gli articoli aggiungono dettagli diversi, uniscili; se si contraddicono, riporta entrambe le versioni dicendo chi dice cosa.
+3. Riporta tra virgolette le dichiarazioni principali, testuali come compaiono negli articoli, attribuite a chi le ha pronunciate. Non inventare ne' modificare citazioni.
+4. Non aggiungere NULLA che non sia negli articoli: niente contesto esterno, niente dati tuoi, niente conclusioni. Se un'informazione manca, non la supponi.
+5. Le date restano come negli articoli. Se un articolo dice "il prossimo anno" o "martedi'", scrivi la data esatta solo se si ricava con certezza dalla data di oggi indicata all'inizio.
+6. Ignora i residui che non fanno parte degli articoli (cookie, abbonamenti, newsletter, "leggi anche", crediti foto).
+7. Paragrafi brevi separati da una riga vuota.
+
+Rispondi SOLO con un oggetto JSON: {"sintesi": "..."}`;
 
 function controllaTesti(t: any) {
   const motivi: string[] = [];
@@ -257,10 +274,20 @@ async function testoCompleto(url: string) {
 }
 // ogni numero (anni compresi) del post deve comparire nel materiale
 function numeriInventati(t: any, materiale: string) {
-  const cifre = (s: string) => (s.match(/\d+(?:[.,]\d+)*/g) || []).map((x) => x.replace(/[.,]/g, ''));
-  const nel = new Set(cifre(materiale));
-  const nostri = cifre([t?.titolo, t?.sotto, t?.dato, t?.etichetta, t?.didascalia].join(' '));
-  return [...new Set(nostri.filter((n) => !nel.has(n) && !(n.length <= 2 && Number(n) <= 10)))];
+  // confronta sia le cifre scritte sia il valore: "5,25 milioni" = "5.250.000", "16 mln" = "16 milioni"
+  const MOLT: Record<string, number> = { mila: 1e3, mille: 1e3, milione: 1e6, milioni: 1e6, mln: 1e6, miliardo: 1e9, miliardi: 1e9, mld: 1e9 };
+  const leggi = (s: string) => [...s.matchAll(/(\d+(?:[.,]\d+)*)(\s*(mila|mille|milion[ei]|mln|miliard[oi]|mld)\b)?/gi)].map((m) => {
+    const grezzo = m[1].replace(/[.,]/g, '');
+    let v = NaN;
+    if (/^\d{1,3}(\.\d{3})+$/.test(m[1])) v = Number(m[1].replace(/\./g, ''));
+    else v = Number(m[1].replace(/\./g, '').replace(',', '.'));
+    if (m[3]) v *= MOLT[m[3].toLowerCase()] || 1;
+    return { grezzo, v: Math.round(v) };
+  });
+  const mat = leggi(materiale);
+  const cifre = new Set(mat.map((x) => x.grezzo)), valori = new Set(mat.map((x) => x.v));
+  const nostri = leggi([t?.titolo, t?.sotto, t?.dato, t?.etichetta, t?.didascalia].join(' '));
+  return [...new Set(nostri.filter((n) => !cifre.has(n.grezzo) && !valori.has(n.v) && !(n.grezzo.length <= 2 && Number(n.grezzo) <= 10)).map((n) => n.grezzo))];
 }
 
 // ------------------------------- foto dal sito -------------------------------
@@ -361,18 +388,23 @@ async function notizia(sb: any, slot: string, ore: number, sogliaVoto: number, p
     return { saltato: 'notizia delicata (cronaca giudiziaria, incidenti o accuse personali)', fatto: s.fatto, voto };
   }
   if (voto < sogliaVoto) return { saltato: `voto ${voto} sotto la soglia ${sogliaVoto}`, fatto: s.fatto };
-  await Promise.all(scelte.slice(0, 3).map(async (x) => {
-    if ((x.testo || '').length < 800 && x.url) { const t = await testoCompleto(x.url); if (t.length > (x.testo || '').length) x.testo = t; }
+  await Promise.all(scelte.slice(0, 5).map(async (x) => {
+    if ((x.testo || '').length < 1500 && x.url) { const t = await testoCompleto(x.url); if (t.length > (x.testo || '').length) x.testo = t; }
   }));
-  const materiale = scelte.slice(0, 4).map((x) => `### ${x.luogo} — ${x.fonte}\nTitolo: ${x.titolo}\nTesto: ${x.testo || x.breve}`).join('\n\n');
+  const materiale = scelte.slice(0, 5).map((x) => `### ${x.luogo} — ${x.fonte}\nTitolo: ${x.titolo}\nTesto: ${x.testo || x.breve}`).join('\n\n');
   if (materiale.length < 500) {
     await registro(sb, 'partial', `saltata, testo della notizia non disponibile (${slot}): ${pulisci(princ?.titolo, 150)}`);
     return { saltato: 'testo della notizia non disponibile', fatto: s?.fatto };
   }
   const oggiIt = new Intl.DateTimeFormat('it-IT', { timeZone: 'Europe/Rome', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(new Date());
+  // 1) riassunto completo di tutti gli articoli (come l'IA del sito), 2) post scritto da li'
+  let sintesi = '';
+  try { sintesi = pulisci((await gemini(SINTESI, `OGGI E' ${oggiIt}.\n\nARTICOLI:\n${materiale.slice(0, 30000)}`, 0.3))?.sintesi, 6000); } catch { /* si va avanti con i soli articoli */ }
   let t: any = null, motivi: string[] = [];
   for (const temp of [0.4, 0.6]) {
-    t = await gemini(SCRITTURA, `OGGI E' ${oggiIt}.\n\nFATTO: ${s.fatto}\n\nMATERIALE:\n${materiale}`, temp);
+    // al secondo tentativo l'IA sa cosa correggere
+    const correggi = motivi.length ? `\n\nATTENZIONE, il tentativo precedente e' stato scartato: ${motivi.join('; ')}. Correggi: togli ogni numero o data che non compare negli ARTICOLI ORIGINALI.` : '';
+    t = await gemini(SCRITTURA, `OGGI E' ${oggiIt}.\n\nFATTO: ${s.fatto}\n\n${sintesi ? `RIASSUNTO COMPLETO DEI FATTI (da tutti gli articoli):\n${sintesi}\n\n` : ''}ARTICOLI ORIGINALI:\n${materiale.slice(0, 30000)}${correggi}`, temp);
     for (const k of ['titolo', 'sotto', 'didascalia', 'tag', 'dato', 'etichetta']) if (t?.[k]) t[k] = senzaHashtag(String(t[k]).trim());
     motivi = controllaTesti(t);
     const inventati = numeriInventati(t, materiale);
