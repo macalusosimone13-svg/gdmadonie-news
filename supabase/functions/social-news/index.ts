@@ -94,22 +94,22 @@ function simili(a: Set<string>, b: Set<string>, soglia = 0.5) {
 }
 
 // ------------------------------- le notizie ---------------------------------
-type Notizia = { id: string; fid: string; luogo: string; fonte: string; ora: string; titolo: string; breve: string; testo: string; link: string; img: string };
+type Notizia = { id: string; fid: string; luogo: string; fonte: string; ora: string; titolo: string; breve: string; testo: string; link: string; img: string; url: string };
 const slugTitolo = (t: string) => { let s = norm(t).replace(/ /g, '-'); if (s.length > 70) s = s.slice(0, 70).replace(/-[^-]*$/, ''); return s || 'notizia'; };
 
 async function candidate(sb: any, da: string): Promise<Notizia[]> {
   const [{ data: p }, { data: w }, { data: n }, { data: c }] = await Promise.all([
-    sb.from('posts').select('id, slug, title, excerpt, content, category, source_name, published_date, image_url').eq('source_type', 'rassegna').eq('status', 'published').in('category', ['politica_nazionale', 'politica_regionale']).gte('published_date', da).order('published_date', { ascending: false }).limit(260),
-    sb.from('sicilia_watch').select('id, title, excerpt, content, source_name, published_date, image_url').gte('published_date', da).order('published_date', { ascending: false }).limit(80),
-    sb.from('comuni_notizie').select('id, comune_slug, titolo, riassunto, fonte_nome, published_date, image_url').eq('stato', 'pubblicata').gte('published_date', da).order('published_date', { ascending: false }).limit(60),
+    sb.from('posts').select('id, slug, title, excerpt, content, category, source_name, published_date, image_url, external_link').eq('source_type', 'rassegna').eq('status', 'published').in('category', ['politica_nazionale', 'politica_regionale']).gte('published_date', da).order('published_date', { ascending: false }).limit(260),
+    sb.from('sicilia_watch').select('id, title, excerpt, content, source_name, published_date, image_url, external_link').gte('published_date', da).order('published_date', { ascending: false }).limit(80),
+    sb.from('comuni_notizie').select('id, comune_slug, titolo, riassunto, fonte_nome, published_date, image_url, link').eq('stato', 'pubblicata').gte('published_date', da).order('published_date', { ascending: false }).limit(60),
     sb.from('comuni').select('slug, nome'),
   ]);
   const nomi = new Map((c || []).map((x: any) => [x.slug, x.nome]));
   const ora = (d: string) => new Intl.DateTimeFormat('it-IT', { timeZone: 'Europe/Rome', hour: '2-digit', minute: '2-digit' }).format(new Date(d));
   const out: Notizia[] = [];
-  for (const x of n || []) out.push({ id: 'P' + x.id.slice(0, 8), fid: 'paesi:' + x.id, luogo: 'Madonie, ' + (nomi.get(x.comune_slug) || x.comune_slug), fonte: pulisci(x.fonte_nome, 60), ora: ora(x.published_date), titolo: pulisci(x.titolo, 200), breve: pulisci(x.riassunto, 160), testo: pulisci(x.riassunto, 4000), link: `${SITO}/paesi/${x.comune_slug}/${slugTitolo(x.titolo)}-${String(x.id).slice(0, 8)}`, img: x.image_url || '' });
-  for (const x of p || []) out.push({ id: 'R' + x.id.slice(0, 8), fid: 'posts:' + x.id, luogo: x.category === 'politica_regionale' ? 'Sicilia' : 'Italia', fonte: pulisci(x.source_name, 60), ora: ora(x.published_date), titolo: pulisci(x.title, 200), breve: pulisci(x.excerpt, 140), testo: pulisci(x.content || x.excerpt, 4000), link: `${SITO}/articolo/${x.slug || x.id}`, img: x.image_url || '' });
-  for (const x of w || []) out.push({ id: 'W' + x.id.slice(0, 8), fid: 'watch:' + x.id, luogo: 'Sicilia', fonte: pulisci(x.source_name, 60), ora: ora(x.published_date), titolo: pulisci(x.title, 200), breve: pulisci(x.excerpt, 140), testo: pulisci(x.content || x.excerpt, 4000), link: `${SITO}/rassegna-stampa/regionale`, img: x.image_url || '' });
+  for (const x of n || []) out.push({ id: 'P' + x.id.slice(0, 8), fid: 'paesi:' + x.id, luogo: 'Madonie, ' + (nomi.get(x.comune_slug) || x.comune_slug), fonte: pulisci(x.fonte_nome, 60), ora: ora(x.published_date), titolo: pulisci(x.titolo, 200), breve: pulisci(x.riassunto, 160), testo: pulisci(x.riassunto, 4000), link: `${SITO}/paesi/${x.comune_slug}/${slugTitolo(x.titolo)}-${String(x.id).slice(0, 8)}`, img: x.image_url || '', url: x.link || '' });
+  for (const x of p || []) out.push({ id: 'R' + x.id.slice(0, 8), fid: 'posts:' + x.id, luogo: x.category === 'politica_regionale' ? 'Sicilia' : 'Italia', fonte: pulisci(x.source_name, 60), ora: ora(x.published_date), titolo: pulisci(x.title, 200), breve: pulisci(x.excerpt, 140), testo: pulisci(x.content || x.excerpt, 4000), link: `${SITO}/articolo/${x.slug || x.id}`, img: x.image_url || '', url: x.external_link || '' });
+  for (const x of w || []) out.push({ id: 'W' + x.id.slice(0, 8), fid: 'watch:' + x.id, luogo: 'Sicilia', fonte: pulisci(x.source_name, 60), ora: ora(x.published_date), titolo: pulisci(x.title, 200), breve: pulisci(x.excerpt, 140), testo: pulisci(x.content || x.excerpt, 4000), link: `${SITO}/rassegna-stampa/regionale`, img: x.image_url || '', url: x.external_link || '' });
   return out;
 }
 
@@ -146,7 +146,8 @@ Scrivi il post su UN fatto, usando SOLO il materiale fornito.
 
 REGOLE FERREE:
 - Voce giornalistica neutra, in terza persona. Nessun commento, giudizio o proposta. Mai la prima persona plurale, mai nominare i Giovani Democratici o GD Madonie.
-- Non inventare MAI fatti, numeri, nomi, date o dichiarazioni che non siano nel materiale. Non copiare frasi delle testate: riscrivi con parole tue.
+- Non inventare MAI fatti, numeri, nomi, date o dichiarazioni che non siano nel materiale, e non aggiungere niente di quello che sai per conto tuo. Ogni numero e ogni anno che scrivi deve comparire nel materiale. Non copiare frasi delle testate: riscrivi con parole tue.
+- Attenzione al tempo: la data di oggi e' indicata all'inizio. Espressioni come "il prossimo anno" vanno lasciate cosi' o tradotte nell'anno giusto rispetto a oggi.
 - Niente hashtag, niente emoji (tranne ❗ all'inizio della didascalia), niente link, non nominare i giornali (la fonte la aggiungiamo noi).
 - Italiano semplice, frasi brevi.
 
@@ -226,6 +227,40 @@ async function pulizia(sb: any) {
     if (await cancellaR2(r.r2_key).catch(() => false)) { await sb.from('social_uscite').update({ immagine_cancellata_at: new Date().toISOString() }).eq('id', r.id); n++; }
   }
   return n;
+}
+
+// ------------------------- testo completo dell'articolo -------------------------
+// Le notizie della rassegna sul sito hanno solo titolo e due righe: senza il
+// testo completo l'IA riempie i vuoti a memoria (11/12/2026: post sui
+// termovalorizzatori con "inizio 2025" al posto di inizio 2027). Si legge
+// l'articolo dalla pagina della testata, come fa la rubrica Sicilia.
+function pulisciHtml(s: string) {
+  return s.replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#0?39;|&rsquo;|&lsquo;/g, "'").replace(/&laquo;/g, '«').replace(/&raquo;/g, '»')
+    .replace(/&#(\d+);/g, (_, d) => String.fromCodePoint(Number(d))).replace(/&[a-z]+;/g, ' ').replace(/\s+/g, ' ').trim();
+}
+function paragrafi(src: string) {
+  const out: string[] = [];
+  for (const m of src.matchAll(/<p[^>]*>([\s\S]*?)<\/p>/gi)) { const t = pulisciHtml(m[1]); if (t.length > 25) out.push(t); }
+  return out;
+}
+async function testoCompleto(url: string) {
+  if (!/^https:\/\/[^/]+\.[a-z]{2,}\//i.test(url)) return '';
+  try {
+    const r = await fetch(url, { headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36', Accept: 'text/html' }, redirect: 'follow', signal: AbortSignal.timeout(9000) });
+    if (!r.ok) return '';
+    const h = (await r.text()).replace(/<(script|style|noscript|svg|header|footer|nav|form|iframe|aside)[^>]*>[\s\S]*?<\/\1>/gi, ' ');
+    let best: string[] = [];
+    for (const a of h.matchAll(/<article[^>]*>([\s\S]*?)<\/article>/gi)) { const c = paragrafi(a[1]); if (c.join('').length > best.join('').length) best = c; }
+    if (best.join('').length < 400) { const tutta = paragrafi(h); if (tutta.join('').length > best.join('').length) best = tutta; }
+    return best.join('\n').slice(0, 7000);
+  } catch { return ''; }
+}
+// ogni numero (anni compresi) del post deve comparire nel materiale
+function numeriInventati(t: any, materiale: string) {
+  const cifre = (s: string) => (s.match(/\d+(?:[.,]\d+)*/g) || []).map((x) => x.replace(/[.,]/g, ''));
+  const nel = new Set(cifre(materiale));
+  const nostri = cifre([t?.titolo, t?.sotto, t?.dato, t?.etichetta, t?.didascalia].join(' '));
+  return [...new Set(nostri.filter((n) => !nel.has(n) && !(n.length <= 2 && Number(n) <= 10)))];
 }
 
 // ------------------------------- foto dal sito -------------------------------
@@ -326,12 +361,22 @@ async function notizia(sb: any, slot: string, ore: number, sogliaVoto: number, p
     return { saltato: 'notizia delicata (cronaca giudiziaria, incidenti o accuse personali)', fatto: s.fatto, voto };
   }
   if (voto < sogliaVoto) return { saltato: `voto ${voto} sotto la soglia ${sogliaVoto}`, fatto: s.fatto };
+  await Promise.all(scelte.slice(0, 3).map(async (x) => {
+    if ((x.testo || '').length < 800 && x.url) { const t = await testoCompleto(x.url); if (t.length > (x.testo || '').length) x.testo = t; }
+  }));
   const materiale = scelte.slice(0, 4).map((x) => `### ${x.luogo} — ${x.fonte}\nTitolo: ${x.titolo}\nTesto: ${x.testo || x.breve}`).join('\n\n');
+  if (materiale.length < 500) {
+    await registro(sb, 'partial', `saltata, testo della notizia non disponibile (${slot}): ${pulisci(princ?.titolo, 150)}`);
+    return { saltato: 'testo della notizia non disponibile', fatto: s?.fatto };
+  }
+  const oggiIt = new Intl.DateTimeFormat('it-IT', { timeZone: 'Europe/Rome', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(new Date());
   let t: any = null, motivi: string[] = [];
   for (const temp of [0.4, 0.6]) {
-    t = await gemini(SCRITTURA, `FATTO: ${s.fatto}\n\nMATERIALE:\n${materiale}`, temp);
+    t = await gemini(SCRITTURA, `OGGI E' ${oggiIt}.\n\nFATTO: ${s.fatto}\n\nMATERIALE:\n${materiale}`, temp);
     for (const k of ['titolo', 'sotto', 'didascalia', 'tag', 'dato', 'etichetta']) if (t?.[k]) t[k] = senzaHashtag(String(t[k]).trim());
     motivi = controllaTesti(t);
+    const inventati = numeriInventati(t, materiale);
+    if (inventati.length) motivi.push('numeri non presenti nel materiale: ' + inventati.join(', '));
     if (!motivi.length) break;
   }
   if (motivi.length) {
