@@ -17,11 +17,13 @@ const LINK_IG = '👉 Tutte le notizie su GD Madonie News: gdmadonie-news.com (l
 // Simone (11/12/2026): ritmo "spinto", fino a 8 post al giorno tutti i giorni,
 // weekend compreso (circa 250 al mese, sotto il blocco di 300 per i crediti Make)
 const MAX_POST = 8, MAX_MESE = 300, PAUSA_MIN = 80;
-// Simone (11/12/2026, 10:56): "mandami qui il post prima di pubblicarlo". Con APPROVAZIONE
-// i post restano 'da_approvare' (immagine su R2) e partono verso Make solo dopo l'ok:
-// dal pannello Admin ("Pubblica ora") oppure segnati 'approvata' (li invia il turno successivo).
+// Approvazione: con APPROVAZIONE i post automatici restano 'da_approvare' (immagine su R2) e
+// partono solo dopo l'ok (pannello Admin "Pubblica ora", oppure stato 'approvata': li invia il
+// turno successivo). Attiva l'11/12 dalle 11 alle 13 ("mandami qui il post prima di pubblicarlo");
+// tolta l'11/12 alle 12:51 (Simone: "ritorniamo al fatto che le notizie le pubblichi in automatico").
+// I post creati a mano dal pannello (slot 'manuale') restano SEMPRE in anteprima.
 // Se nessuno risponde entro ATTESA_MAX_ORE diventano 'scaduta'.
-const APPROVAZIONE = true, ATTESA_MAX_ORE = 3;
+const APPROVAZIONE = false, ATTESA_MAX_ORE = 3;
 const GEMINI_API_KEY = Deno.env.get('GEMINI_API_KEY')!;
 const MODELLI: [string, number][] = [['gemini-3.1-flash-lite', 0], ['gemini-3.1-flash-lite', 4000], ['gemini-3.5-flash-lite', 1500], ['gemini-flash-lite-latest', 3000], ['gemini-3.1-flash-lite', 6000]];
 
@@ -314,14 +316,15 @@ async function fotoDelSito(l: Notizia[]) {
 type Post = { slot: string; tipo: string; fonti: string[]; titolo: string; g: Grafica; caption: string; fb: string; voto?: number; motivo?: string };
 
 async function pubblica(sb: any, p: Post, prova: boolean) {
+  const attesa = APPROVAZIONE || p.slot === 'manuale';
   const jpg = await grafica(p.g);
   const { key, url } = await caricaR2(jpg, prova ? 'social-prova' : 'social');
   const salvata = p.g.tipo === 'foto' ? { ...p.g, foto: (p.g as any).foto_url || 'foto' } : p.g;
-  const riga = { slot: p.slot, tipo: p.tipo, fonti: p.fonti, titolo: p.titolo, didascalia: p.caption, fb: p.fb, image_url: url, r2_key: key, voto: p.voto ?? null, motivo: p.motivo ?? null, stato: prova ? 'prova' : APPROVAZIONE ? 'da_approvare' : 'invio', grafica: salvata };
+  const riga = { slot: p.slot, tipo: p.tipo, fonti: p.fonti, titolo: p.titolo, didascalia: p.caption, fb: p.fb, image_url: url, r2_key: key, voto: p.voto ?? null, motivo: p.motivo ?? null, stato: prova ? 'prova' : attesa ? 'da_approvare' : 'invio', grafica: salvata };
   const { data: ins, error } = await sb.from('social_uscite').insert(riga).select('id').single();
   if (error) throw new Error('social_uscite: ' + error.message);
   if (prova) return { prova: true, id: ins.id, immagine: url, caption: p.caption, fb: p.fb, grafica: salvata };
-  if (APPROVAZIONE) {
+  if (attesa) {
     await registro(sb, 'partial', `post pronto, in attesa di approvazione (${p.slot}) "${p.titolo}"`, [{ id: ins.id, immagine: url }]);
     return { da_approvare: true, id: ins.id, titolo: p.titolo, immagine: url };
   }
