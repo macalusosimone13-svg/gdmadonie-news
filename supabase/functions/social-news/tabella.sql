@@ -11,3 +11,7 @@ create index if not exists social_uscite_created_idx on public.social_uscite (cr
 alter table public.social_uscite enable row level security;
 create policy social_uscite_admin_lettura on public.social_uscite for select to authenticated
   using (exists (select 1 from public.profiles p where p.id = auth.uid() and p.role = 'admin'));
+
+-- 12/12/2026 (migrazione "social_uscite_ambito_tema"): ambito (Madonie/Sicilia/Italia) per il
+-- limite di 3 notizie nazionali al giorno, tema per un solo post per tema ogni 24 ore.
+alter table public.social_uscite add column if not exists ambito text, add column if not exists tema text;
