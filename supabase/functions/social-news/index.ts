@@ -17,6 +17,12 @@ const LINK_IG = '👉 Tutte le notizie su GD Madonie News: gdmadonie-news.com (l
 // Simone (11/12/2026): ritmo "spinto", fino a 8 post al giorno tutti i giorni,
 // weekend compreso (circa 250 al mese, sotto il blocco di 300 per i crediti Make)
 const MAX_POST = 8, MAX_MESE = 300, PAUSA_MIN = 80;
+// Simone (12/12/2026, "però 6 notizie nazionali"): al massimo 3 notizie nazionali al giorno,
+// le altre uscite vanno a Sicilia e Madonie (se non c'e' niente di forte non esce niente).
+// Stesso tema (es. Forza Italia e il candidato alle regionali): un solo post ogni 24 ore.
+const MAX_NAZIONALI = 3, ORE_TEMA = 24;
+const ambitoDa = (luogo: string) => luogo.startsWith('Madonie') ? 'Madonie' : luogo === 'Sicilia' ? 'Sicilia' : 'Italia';
+const AMBITI = ['Madonie', 'Sicilia', 'Italia'];
 // Approvazione: con APPROVAZIONE i post automatici restano 'da_approvare' (immagine su R2) e
 // partono solo dopo l'ok (pannello Admin "Pubblica ora", oppure stato 'approvata': li invia il
 // turno successivo). Attiva l'11/12 dalle 11 alle 13 ("mandami qui il post prima di pubblicarlo");
@@ -131,8 +137,12 @@ Come si da' il voto (1-10):
 
 SENSIBILE (non si pubblica mai, perche' non c'e' rilettura): cronaca nera e giudiziaria (arresti, indagini, inchieste, processi, condanne), incidenti, morti, violenze, e accuse rivolte a privati cittadini. NON sono sensibili gli scontri politici tra esponenti pubblici (in Parlamento, all'ARS, tra partiti), anche quando parlano di mafia, antimafia o stragi: sono politica e si raccontano riportando chi ha detto cosa.
 Non proporre fatti gia' pubblicati (elenco GIA' PUBBLICATI), a meno che ci sia uno sviluppo nuovo e concreto.
+Per ogni fatto indica:
+- "ambito": "Madonie" se riguarda i paesi delle Madonie; "Sicilia" se riguarda la Regione Siciliana, l'ARS, la politica siciliana o le elezioni regionali siciliane (anche quando a parlare e' un politico nazionale, es. un leader nazionale sul candidato presidente della Regione); "Italia" per tutto il resto (Governo, Parlamento, partiti nazionali, Europa).
+- "tema": il tema in poche parole (es. "Forza Italia e candidato alle regionali siciliane", "aiuti militari all'Ucraina").
+- "stesso_tema": true se il fatto riguarda lo stesso tema di un post dell'elenco TEMI DELLE ULTIME 24 ORE, anche se e' uno sviluppo nuovo o parla un'altra persona (es. dopo un post su La Russa e la candidatura di Schifani, e' stesso tema anche un vertice di Forza Italia sulle regionali); altrimenti false.
 
-Rispondi SOLO con JSON: {"fatti": [{"fatto": "il fatto in una riga", "id_principale": "ID della riga che lo racconta meglio", "ids": ["ID", ...] (TUTTE le righe sullo stesso fatto, compreso id_principale; niente righe su altri fatti), "voto": 1-10, "sensibile": true/false, "motivo": "perche' in una riga"}]} con al massimo 4 fatti, dal piu' importante. Se non c'e' niente di adatto: {"fatti": []}.`;
+Rispondi SOLO con JSON: {"fatti": [{"fatto": "il fatto in una riga", "id_principale": "ID della riga che lo racconta meglio", "ids": ["ID", ...] (TUTTE le righe sullo stesso fatto, compreso id_principale; niente righe su altri fatti), "voto": 1-10, "sensibile": true/false, "ambito": "Madonie"|"Sicilia"|"Italia", "tema": "...", "stesso_tema": true/false, "motivo": "perche' in una riga"}]} con al massimo 4 fatti, dal piu' importante. Se non c'e' niente di adatto: {"fatti": []}.`;
 
 const SCRITTURA = `${REGOLE}
 Scrivi il post su UN fatto, usando SOLO il materiale fornito: il riassunto completo dei fatti e gli articoli originali. Scegli i dettagli piu' importanti e concreti (cifre, date, luoghi, chi decide) e spiegali in modo che anche chi non conosce la vicenda capisca di cosa si parla.
@@ -313,14 +323,14 @@ async function fotoDelSito(l: Notizia[]) {
   return null;
 }
 
-type Post = { slot: string; tipo: string; fonti: string[]; titolo: string; g: Grafica; caption: string; fb: string; voto?: number; motivo?: string };
+type Post = { slot: string; tipo: string; fonti: string[]; titolo: string; g: Grafica; caption: string; fb: string; voto?: number; motivo?: string; ambito?: string; tema?: string };
 
 async function pubblica(sb: any, p: Post, prova: boolean) {
   const attesa = APPROVAZIONE || p.slot === 'manuale';
   const jpg = await grafica(p.g);
   const { key, url } = await caricaR2(jpg, prova ? 'social-prova' : 'social');
   const salvata = p.g.tipo === 'foto' ? { ...p.g, foto: (p.g as any).foto_url || 'foto' } : p.g;
-  const riga = { slot: p.slot, tipo: p.tipo, fonti: p.fonti, titolo: p.titolo, didascalia: p.caption, fb: p.fb, image_url: url, r2_key: key, voto: p.voto ?? null, motivo: p.motivo ?? null, stato: prova ? 'prova' : attesa ? 'da_approvare' : 'invio', grafica: salvata };
+  const riga = { slot: p.slot, tipo: p.tipo, fonti: p.fonti, titolo: p.titolo, didascalia: p.caption, fb: p.fb, image_url: url, r2_key: key, voto: p.voto ?? null, motivo: p.motivo ?? null, ambito: p.ambito ?? null, tema: p.tema ?? null, stato: prova ? 'prova' : attesa ? 'da_approvare' : 'invio', grafica: salvata };
   const { data: ins, error } = await sb.from('social_uscite').insert(riga).select('id').single();
   if (error) throw new Error('social_uscite: ' + error.message);
   if (prova) return { prova: true, id: ins.id, immagine: url, caption: p.caption, fb: p.fb, grafica: salvata };
@@ -386,13 +396,20 @@ const chiusura = (fonte: string, link: string) => ({
 
 const GIA_USATI = ['pubblicata', 'invio', 'da_approvare', 'approvata', 'rifiutata', 'scaduta', 'rigenera'];
 async function giaPubblicate(sb: any) {
-  const { data } = await sb.from('social_uscite').select('titolo, fonti, created_at').in('stato', GIA_USATI).gte('created_at', new Date(Date.now() - 4 * 86400000).toISOString()).order('created_at', { ascending: false }).limit(80);
-  return { titoli: (data || []).map((x: any) => String(x.titolo || '')) as string[], fids: new Set((data || []).flatMap((x: any) => x.fonti || [])) };
+  const { data } = await sb.from('social_uscite').select('titolo, fonti, created_at, tema, stato').in('stato', GIA_USATI).gte('created_at', new Date(Date.now() - 4 * 86400000).toISOString()).order('created_at', { ascending: false }).limit(80);
+  // temi usciti (o in uscita) nelle ultime 24 ore: un solo post per tema
+  const recenti = (data || []).filter((x: any) => ['pubblicata', 'invio', 'da_approvare', 'approvata', 'rigenera'].includes(x.stato) && Date.now() - new Date(x.created_at).getTime() < ORE_TEMA * 3600000);
+  return {
+    titoli: (data || []).map((x: any) => String(x.titolo || '')) as string[],
+    fids: new Set((data || []).flatMap((x: any) => x.fonti || [])),
+    temi: recenti.map((x: any) => `${String(x.titolo || '').replace(/\*\*/g, '')}${x.tema ? ` [tema: ${x.tema}]` : ''}`) as string[],
+    chiaviTemi: recenti.filter((x: any) => x.tema).map((x: any) => chiavi(x.tema)) as Set<string>[],
+  };
 }
 
 // Dalle notizie scelte (la prima e' la principale) al post pronto: testo completo degli
 // articoli, riassunto, scrittura con controlli, grafica, salvataggio.
-async function scrivi(sb: any, scelte: Notizia[], fatto: string, slot: string, o: { prova?: boolean; voto?: number; motivo?: string; gd?: boolean; minimo?: number } = {}) {
+async function scrivi(sb: any, scelte: Notizia[], fatto: string, slot: string, o: { prova?: boolean; voto?: number; motivo?: string; gd?: boolean; minimo?: number; ambito?: string; tema?: string } = {}) {
   await Promise.all(scelte.slice(0, 5).map(async (x) => {
     if ((x.testo || '').length < 1500 && x.url) { const t = await testoCompleto(x.url); if (t.length > (x.testo || '').length) x.testo = t; }
   }));
@@ -433,10 +450,10 @@ async function scrivi(sb: any, scelte: Notizia[], fatto: string, slot: string, o
     : t.tipo === 'numero'
     ? { tipo: 'numero', tag: t.tag, dato: t.dato, etichetta: t.etichetta || '', titolo: t.titolo, sotto: t.sotto || '', fonte }
     : { tipo: 'testo', tag: t.tag, titolo: t.titolo, sotto: t.sotto || '', fonte, ultimora };
-  return pubblica(sb, { slot, tipo: slot === 'ultimora' ? 'ultimora' : 'notizia', fonti: scelte.map((x) => x.fid), titolo: t.titolo, g, caption: did + c.ig, fb: did + c.fb, voto: o.voto, motivo: o.motivo }, !!o.prova);
+  return pubblica(sb, { slot, tipo: slot === 'ultimora' ? 'ultimora' : 'notizia', fonti: scelte.map((x) => x.fid), titolo: t.titolo, g, caption: did + c.ig, fb: did + c.fb, voto: o.voto, motivo: o.motivo, ambito: o.ambito || ambitoDa(scelte[0]?.luogo || ''), tema: o.tema }, !!o.prova);
 }
 
-async function notizia(sb: any, slot: string, ore: number, sogliaVoto: number, prova: boolean) {
+async function notizia(sb: any, slot: string, ore: number, sogliaVoto: number, prova: boolean, nazionaliOggi = 0) {
   const gia = await giaPubblicate(sb);
   const kg = gia.titoli.map((t) => chiavi(t.replace(/\*\*/g, '')));
   let l = (await candidate(sb, new Date(Date.now() - ore * 3600000).toISOString())).filter((x) => !gia.fids.has(x.fid) && !kg.some((k) => simili(k, chiavi(x.titolo))));
@@ -446,7 +463,9 @@ async function notizia(sb: any, slot: string, ore: number, sogliaVoto: number, p
   // codici semplici e in ordine (N1, N2...): con codici lunghi l'IA li confonde
   l.forEach((x, i) => { x.id = 'N' + (i + 1); });
   const elenco = l.map((x) => `${x.id} | ${x.luogo} | ${x.fonte} | ${x.ora} | ${x.titolo}${x.breve ? ' — ' + x.breve : ''}`).join('\n');
-  const risp = await gemini(SCELTA, `GIA' PUBBLICATI:\n${gia.titoli.map((t) => '- ' + t.replace(/\*\*/g, '')).join('\n') || '(nessuno)'}\n\nELENCO:\n${elenco}`, 0.2);
+  const basta = nazionaliOggi >= MAX_NAZIONALI;
+  const nota = basta ? `\n\nOGGI SONO GIA' USCITE ${nazionaliOggi} NOTIZIE NAZIONALI (il massimo): proponi solo fatti delle Madonie o della Sicilia.` : '';
+  const risp = await gemini(SCELTA, `GIA' PUBBLICATI:\n${gia.titoli.map((t) => '- ' + t.replace(/\*\*/g, '')).join('\n') || '(nessuno)'}\n\nTEMI DELLE ULTIME 24 ORE:\n${gia.temi.map((t) => '- ' + t).join('\n') || '(nessuno)'}${nota}\n\nELENCO:\n${elenco}`, 0.2);
   // L'IA propone fino a 4 fatti con le righe che li raccontano. Il codice conta le
   // testate DIVERSE di ogni fatto e aggiunge un piccolo premio a quelli ripresi da
   // molti giornali (come la prima pagina di Google News); vince il punteggio piu' alto.
@@ -455,13 +474,19 @@ async function notizia(sb: any, slot: string, ore: number, sogliaVoto: number, p
     const righe = [f.id_principale, ...(Array.isArray(f.ids) ? f.ids : [])].map((id: any) => perId.get(String(id))).filter(Boolean) as Notizia[];
     const testate = new Set(righe.map((x) => x.fonte)).size;
     const v = Number(f.voto || 0);
-    return { ...f, testate, voto: v, punti: Math.min(10, v + (testate >= 6 ? 1.5 : testate >= 4 ? 1 : 0)) };
+    // ambito: quello indicato dall'IA, altrimenti dalle righe (Madonie > Sicilia > Italia)
+    const amb = AMBITI.includes(f.ambito) ? f.ambito : righe.some((x) => x.luogo.startsWith('Madonie')) ? 'Madonie' : righe.some((x) => x.luogo === 'Sicilia') ? 'Sicilia' : 'Italia';
+    const tema = pulisci(f.tema, 120);
+    // stesso tema di un post delle ultime 24 ore: lo dice l'IA, e per sicurezza si confrontano le parole
+    const ripetuto = f.stesso_tema === true || (!!tema && gia.chiaviTemi.some((k) => simili(k, chiavi(tema), 0.4)));
+    return { ...f, ambito: amb, tema, ripetuto, testate, voto: v, punti: Math.min(10, v + (testate >= 6 ? 1.5 : testate >= 4 ? 1 : 0)) };
   }).sort((a: any, b: any) => b.punti - a.punti);
+  const esclusi = fatti.filter((f: any) => f.ripetuto || (basta && f.ambito === 'Italia'));
   const delicati = fatti.filter((f: any) => f.sensibile);
-  const s: any = fatti.find((f: any) => !f.sensibile);
+  const s: any = fatti.find((f: any) => !f.sensibile && !esclusi.includes(f));
   if (delicati.length && (!s || delicati[0].punti > s.punti)) await registro(sb, 'partial', `saltata perche' delicata (${slot}): ${pulisci(delicati[0].fatto, 200)}`, [{ voto: delicati[0].voto, testate: delicati[0].testate, motivo: delicati[0].motivo }]);
-  const proposti = fatti.map((f: any) => `${pulisci(f.fatto, 120)} (voto ${f.voto}, ${f.testate} testate${f.sensibile ? ', delicato' : ''})`);
-  if (!s) return { saltato: delicati.length ? 'solo notizie delicate (cronaca giudiziaria, incidenti)' : 'l\'IA non ha trovato niente di adatto', proposti };
+  const proposti = fatti.map((f: any) => `${pulisci(f.fatto, 120)} (voto ${f.voto}, ${f.testate} testate, ${f.ambito}${f.ripetuto ? ', tema gia\' uscito' : ''}${basta && f.ambito === 'Italia' ? ', gia\' 3 nazionali oggi' : ''}${f.sensibile ? ', delicato' : ''})`);
+  if (!s) return { saltato: delicati.length && delicati.length === fatti.length ? 'solo notizie delicate (cronaca giudiziaria, incidenti)' : esclusi.length ? 'solo temi gia\' usciti o nazionali oltre il limite' : 'l\'IA non ha trovato niente di adatto', proposti };
   // la notizia principale e le altre righe sullo stesso fatto si ritrovano anche
   // confrontando le parole: l'IA a volte sbaglia i codici. Vince la riga che ha piu'
   // parole in comune con il fatto descritto dall'IA (a parita', quella indicata da lei).
@@ -479,7 +504,7 @@ async function notizia(sb: any, slot: string, ore: number, sogliaVoto: number, p
   const voto = Number(s.punti || 0);
   if (!scelte.length) return { saltato: 'l\'IA non ha trovato niente di adatto', voto, proposti };
   if (voto < sogliaVoto) return { saltato: `voto ${voto} sotto la soglia ${sogliaVoto}`, fatto: s.fatto, proposti };
-  const res: any = await scrivi(sb, scelte, s.fatto, slot, { prova, voto, motivo: `${pulisci(s.motivo, 300)} (${s.testate} testate)` });
+  const res: any = await scrivi(sb, scelte, s.fatto, slot, { prova, voto, motivo: `${pulisci(s.motivo, 300)} (${s.testate} testate)`, ambito: s.ambito, tema: s.tema });
   return { ...res, proposti };
 }
 
@@ -634,11 +659,11 @@ async function leggeArs(sb: any, giorno: string, prova: boolean) {
 }
 
 async function oggi(sb: any, giorno: string) {
-  const { data } = await sb.from('social_uscite').select('tipo, created_at').in('stato', ['pubblicata', 'invio']).gte('created_at', new Date(Date.now() - 20 * 3600000).toISOString());
+  const { data } = await sb.from('social_uscite').select('tipo, created_at, ambito').in('stato', ['pubblicata', 'invio']).gte('created_at', new Date(Date.now() - 20 * 3600000).toISOString());
   const miei = (data || []).filter((x: any) => roma(new Date(x.created_at)).giorno === giorno);
   const notizie = miei.filter((x: any) => x.tipo === 'notizia' || x.tipo === 'ultimora');
   const ultima = notizie.map((x: any) => new Date(x.created_at).getTime()).sort().pop() || 0;
-  return { notizie: notizie.length, totale: miei.length, ultima, tipi: miei.map((x: any) => x.tipo) };
+  return { notizie: notizie.length, totale: miei.length, ultima, tipi: miei.map((x: any) => x.tipo), nazionali: notizie.filter((x: any) => x.ambito === 'Italia').length };
 }
 async function nelMese(sb: any) {
   const d = new Date(); const inizio = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1)).toISOString();
@@ -683,9 +708,10 @@ async function turno(sb: any, forza: string | null, prova: boolean) {
     if (st.totale >= MAX_POST) return { ...esiti, saltato: `gia' ${MAX_POST} post oggi` };
     if (slot !== 'apertura' && st.ultima && minuti < PAUSA_MIN) return { ...esiti, saltato: `meno di ${PAUSA_MIN} minuti dall'ultimo post` };
   }
-  if (slot === 'apertura') esiti.notizia = await notizia(sb, 'apertura', 14, 4, prova);
-  else if (slot === 'riserva') esiti.notizia = await notizia(sb, 'riserva', 6, 7, prova);
-  else if (slot === 'ultimora') esiti.notizia = await notizia(sb, 'ultimora', 2, 9, prova);
+  esiti.nazionali_oggi = st.nazionali;
+  if (slot === 'apertura') esiti.notizia = await notizia(sb, 'apertura', 14, 4, prova, st.nazionali);
+  else if (slot === 'riserva') esiti.notizia = await notizia(sb, 'riserva', 6, 7, prova, st.nazionali);
+  else if (slot === 'ultimora') esiti.notizia = await notizia(sb, 'ultimora', 2, 9, prova, st.nazionali);
   return esiti;
 }
 
