@@ -71,7 +71,7 @@ async function gemini(system: string, testo: string, temperature = 0.3) {
 }
 
 const VUOTE = new Set(['della', 'delle', 'dello', 'degli', 'dalla', 'dalle', 'nella', 'nelle', 'sulla', 'sulle', 'alla', 'alle', 'con', 'per', 'dopo', 'dai', 'dei', 'del', 'che', 'una', 'uno', 'gli', 'tra', 'fra', 'sono', 'come', 'anche', 'piu', 'via', 'ecco', 'ora', 'sul', 'sui', 'nel', 'nei', 'dal', 'all', 'non', 'suo', 'sua', 'regione', 'regionale', 'siciliana', 'sicilia', 'governo', 'italia', 'comune', 'sindaco', 'milioni', 'euro', 'anni', 'oggi', 'dice', 'dopo', 'stato', 'nuovo', 'nuova']);
-const norm = (s: unknown) => String(s ?? '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
+const norm = (s: unknown) => String(s ?? '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
 const chiavi = (s: unknown) => new Set(norm(s).split(' ').filter((w) => w.length > 2 && !VUOTE.has(w)));
 function simili(a: Set<string>, b: Set<string>, soglia = 0.5) {
   if (a.size < 3 || b.size < 3) return false;
