@@ -15,3 +15,14 @@ create policy social_uscite_admin_lettura on public.social_uscite for select to 
 -- 12/12/2026 (migrazione "social_uscite_ambito_tema"): ambito (Madonie/Sicilia/Italia) per il
 -- limite di 3 notizie nazionali al giorno, tema per un solo post per tema ogni 24 ore.
 alter table public.social_uscite add column if not exists ambito text, add column if not exists tema text;
+
+-- 12/12/2026 (migrazione "social_temi_vietati"): argomenti che i post automatici non trattano mai.
+-- gruppi = lista di gruppi di parole; la notizia e' esclusa se in titolo+sommario c'e' almeno una
+-- parola di ogni gruppo. Prima regola: l'aereo di La Vardera per i fuorisede a Natale.
+create table if not exists public.social_temi_vietati (
+  id uuid primary key default gen_random_uuid(),
+  created_at timestamptz not null default now(),
+  descrizione text not null,
+  gruppi jsonb not null,
+  attivo boolean not null default true
+);

@@ -73,6 +73,19 @@ async function gemini(system: string, testo: string, temperature = 0.3) {
 const VUOTE = new Set(['della', 'delle', 'dello', 'degli', 'dalla', 'dalle', 'nella', 'nelle', 'sulla', 'sulle', 'alla', 'alle', 'con', 'per', 'dopo', 'dai', 'dei', 'del', 'che', 'una', 'uno', 'gli', 'tra', 'fra', 'sono', 'come', 'anche', 'piu', 'via', 'ecco', 'ora', 'sul', 'sui', 'nel', 'nei', 'dal', 'all', 'non', 'suo', 'sua', 'regione', 'regionale', 'siciliana', 'sicilia', 'governo', 'italia', 'comune', 'sindaco', 'milioni', 'euro', 'anni', 'oggi', 'dice', 'dopo', 'stato', 'nuovo', 'nuova']);
 const norm = (s: unknown) => String(s ?? '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
 const chiavi = (s: unknown) => new Set(norm(s).split(' ').filter((w) => w.length > 2 && !VUOTE.has(w)));
+// Argomenti vietati (tabella social_temi_vietati). Simone (12/12/2026): "non voglio pubblicare
+// nessuna notizia sull'aereo e i 180 posti che La Vardera ha preso per far scendere i siciliani
+// a Natale". Una regola = gruppi di parole: la notizia e' esclusa se nel testo compare almeno una
+// parola di OGNI gruppo. Le regole si aggiungono dal database, senza toccare il codice.
+type Vietato = { descrizione: string; gruppi: string[][] };
+async function temiVietati(sb: any): Promise<Vietato[]> {
+  const { data } = await sb.from('social_temi_vietati').select('descrizione, gruppi').eq('attivo', true);
+  return (data || []).map((x: any) => ({ descrizione: String(x.descrizione || ''), gruppi: (Array.isArray(x.gruppi) ? x.gruppi : []).map((g: any) => (Array.isArray(g) ? g : [g]).map((w: any) => norm(w)).filter(Boolean)).filter((g: string[]) => g.length) }));
+}
+function vietata(testo: unknown, regole: Vietato[]) {
+  const t = ' ' + norm(testo) + ' ';
+  return regole.find((r) => r.gruppi.length && r.gruppi.every((g) => g.some((w) => t.includes(' ' + w + ' '))));
+}
 function simili(a: Set<string>, b: Set<string>, soglia = 0.5) {
   if (a.size < 3 || b.size < 3) return false;
   let c = 0;
@@ -103,7 +116,8 @@ async function candidate(sb: any, da: string): Promise<Notizia[]> {
     sb.from('comuni_notizie').select(COL_PAESE).eq('stato', 'pubblicata').gte('published_date', da).order('published_date', { ascending: false }).limit(60),
     nomiComuni(sb),
   ]);
-  return [...(n || []).map((x: any) => daPaese(x, nomi)), ...(p || []).map(daPost), ...(w || []).map(daWatch)];
+  const regole = await temiVietati(sb);
+  return [...(n || []).map((x: any) => daPaese(x, nomi)), ...(p || []).map(daPost), ...(w || []).map(daWatch)].filter((x) => !vietata(x.titolo + ' ' + x.breve, regole));
 }
 
 function gruppoMax(l: Notizia[]) {
@@ -433,6 +447,12 @@ async function scrivi(sb: any, scelte: Notizia[], fatto: string, slot: string, o
     if (inventati.length) motivi.push('numeri non presenti nel materiale: ' + inventati.join(', '));
     if (!motivi.length) break;
   }
+  // ultimo controllo: il post scritto non deve toccare un argomento vietato
+  const vt = vietata([t?.titolo, t?.sotto, t?.didascalia].join(' '), await temiVietati(sb));
+  if (vt) {
+    await registro(sb, 'partial', `scartata, argomento vietato (${slot}): ${vt.descrizione.slice(0, 120)}`, [{ fatto }]);
+    return { saltato: 'argomento vietato: ' + vt.descrizione };
+  }
   if (motivi.length) {
     await registro(sb, 'partial', `scartata, testi non validi (${slot}): ${motivi.join('; ')}`, [{ fatto, testi: t }]);
     return { saltato: 'testi non validi: ' + motivi.join('; ') };
@@ -465,7 +485,9 @@ async function notizia(sb: any, slot: string, ore: number, sogliaVoto: number, p
   const elenco = l.map((x) => `${x.id} | ${x.luogo} | ${x.fonte} | ${x.ora} | ${x.titolo}${x.breve ? ' — ' + x.breve : ''}`).join('\n');
   const basta = nazionaliOggi >= MAX_NAZIONALI;
   const nota = basta ? `\n\nOGGI SONO GIA' USCITE ${nazionaliOggi} NOTIZIE NAZIONALI (il massimo): proponi solo fatti delle Madonie o della Sicilia.` : '';
-  const risp = await gemini(SCELTA, `GIA' PUBBLICATI:\n${gia.titoli.map((t) => '- ' + t.replace(/\*\*/g, '')).join('\n') || '(nessuno)'}\n\nTEMI DELLE ULTIME 24 ORE:\n${gia.temi.map((t) => '- ' + t).join('\n') || '(nessuno)'}${nota}\n\nELENCO:\n${elenco}`, 0.2);
+  const vietati = await temiVietati(sb);
+  const noVietati = vietati.length ? `\n\nARGOMENTI VIETATI (non proporli mai, nemmeno come sviluppo o replica di altri politici):\n${vietati.map((v) => '- ' + v.descrizione).join('\n')}` : '';
+  const risp = await gemini(SCELTA, `GIA' PUBBLICATI:\n${gia.titoli.map((t) => '- ' + t.replace(/\*\*/g, '')).join('\n') || '(nessuno)'}\n\nTEMI DELLE ULTIME 24 ORE:\n${gia.temi.map((t) => '- ' + t).join('\n') || '(nessuno)'}${nota}${noVietati}\n\nELENCO:\n${elenco}`, 0.2);
   // L'IA propone fino a 4 fatti con le righe che li raccontano. Il codice conta le
   // testate DIVERSE di ogni fatto e aggiunge un piccolo premio a quelli ripresi da
   // molti giornali (come la prima pagina di Google News); vince il punteggio piu' alto.
