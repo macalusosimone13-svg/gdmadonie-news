@@ -17,7 +17,7 @@ const countryName = (c) => {
 
 const pageName = (p) => {
   if (p.title) return p.title;
-  const map = { '/': 'Feed (home)', '/rassegna-stampa': 'News (rassegna)', '/gd-madonie': 'GD Madonie', '/sondaggi': 'Sondaggi', '/chi-siamo': 'Chi siamo', '/partecipa': 'Partecipa' };
+  const map = { '/': 'Feed (home)', '/rassegna-stampa': 'News (rassegna)', '/rassegna-stampa/regionale': 'News regionali', '/rassegna-stampa/nazionale': 'News nazionali', '/login': 'Accesso (login)', '/gd-madonie': 'GD Madonie', '/sondaggi': 'Sondaggi', '/chi-siamo': 'Chi siamo', '/partecipa': 'Partecipa' };
   return map[p.path] || p.path;
 };
 
@@ -38,8 +38,8 @@ function Bars({ rows, labelKey, valueKey, format = (x) => x }) {
       {rows.map((r, i) =>
       <div key={i} className="text-sm">
           <div className="flex justify-between gap-3">
-            <span className="truncate text-foreground">{format(r[labelKey], r)}</span>
-            <span className="font-bold text-foreground flex-shrink-0">{r[valueKey]}</span>
+            <span className="min-w-0 line-clamp-2 break-words text-foreground">{format(r[labelKey], r)}</span>
+            <span className="font-bold text-foreground flex-shrink-0 tabular-nums">{r[valueKey]}</span>
           </div>
           <div className="h-1.5 bg-muted rounded-full mt-1 overflow-hidden">
             <div className="h-full bg-[#2F5BD8] rounded-full" style={{ width: `${Math.max(3, (r[valueKey] / max) * 100)}%` }} />
@@ -51,7 +51,7 @@ function Bars({ rows, labelKey, valueKey, format = (x) => x }) {
 
 function Box({ title, children }) {
   return (
-    <div className="bg-card border border-border rounded-xl p-4">
+    <div className="min-w-0 bg-card border border-border rounded-xl p-4">
       <h4 className="text-xs font-bold uppercase tracking-wide text-muted-foreground mb-3">{title}</h4>
       {children}
     </div>);
@@ -113,7 +113,7 @@ export default function VisitsPanel() {
             </div>
           </Box>
 
-          <div className="grid md:grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             <Box title="Da dove arrivano">
               <Bars rows={data.sources} labelKey="source" valueKey="visits" />
               <p className="text-[11px] text-muted-foreground mt-3">
