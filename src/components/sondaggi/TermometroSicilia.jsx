@@ -1,11 +1,12 @@
 import { useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Loader2, Info, ArrowRight, ArrowUpRight, ArrowDownRight } from 'lucide-react';
+import { Loader2, Info, ArrowRight, ArrowUpRight, ArrowDownRight, ChevronDown } from 'lucide-react';
 import { format } from 'date-fns';
 import { it } from 'date-fns/locale';
 import { supabase } from '@/lib/supabaseClient';
 import { sb44 } from '@/api/supabaseEntities';
 import { useAuth } from '@/lib/AuthContext';
+import { CercaComune, ConfermaComunali } from '@/components/sondaggi/TermometroComuni';
 
 // Termometro Sicilia: stima settimanale di GD Madonie News (NON un sondaggio).
 // I numeri stanno nella tabella `termometro_stime`, una riga per settimana.
@@ -22,6 +23,15 @@ const TendenzaIcona = ({ t }) => {
   if (t === 'giu') return <ArrowDownRight size={14} aria-hidden="true" />;
   return <ArrowRight size={14} aria-hidden="true" />;
 };
+
+const semplice = (t) => (t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z]/g, '');
+
+// Riquadro chiuso: resta a disposizione di chi vuole approfondire.
+const Approfondisci = ({ titolo, sotto, children, className = '' }) =>
+<details className={`sondaggi-card termo-apri ${className}`}>
+    <summary><span><b>{titolo}</b><small>{sotto}</small></span><ChevronDown size={20} aria-hidden="true" /></summary>
+    <div className="termo-apri-corpo">{children}</div>
+  </details>;
 
 export default function TermometroSicilia() {
   const { user } = useAuth();
@@ -99,7 +109,6 @@ export default function TermometroSicilia() {
   const tacche = [0, 1, 2, 3, 4].map((i) => scala / 4 * i);
   const pos = (v) => `${Math.min(100, Math.max(0, v / scala * 100))}%`;
   const scenario = d.scenario;
-  const scenarioMax = scenario ? Math.max(60, ...scenario.righe.map((r) => r.max)) : 60;
   const attenzione = d.attenzione || [];
   const attMax = Math.max(1, ...attenzione.map((a) => a.ora));
   const settimana = format(new Date(stima.settimana), 'd MMMM yyyy', { locale: it });
@@ -116,16 +125,45 @@ export default function TermometroSicilia() {
     { testa: `${a.nome} avanti.`, testo: `Il vantaggio (${num(distanza)} punti) supera il margine di errore (circa ${num(margine)}).` };
   }
 
-  // Andamento delle due coalizioni principali, settimana per settimana.
-  const andamento = principali.map((c) => ({
-    nome: c.nome, colore: c.colore,
-    punti: storia.map((r) => (r.dati?.coalizioni || []).find((x) => x.nome === c.nome)?.valore).filter((v) => v != null)
-  }));
-  const settimaneAndamento = Math.min(...andamento.map((a) => a.punti.length), storia.length);
+  // Andamento delle due coalizioni principali. Quando cambia il metodo la linea si interrompe:
+  // le stime prima e dopo non si possono confrontare tra loro.
+  const settimane = storia.filter((r) => principali.every((c) => (r.dati?.coalizioni || []).some((x) => x.nome === c.nome)));
+  const valoreDi = (r, nome) => r.dati.coalizioni.find((x) => x.nome === nome).valore;
+  const andamento = principali.map((c) => ({ nome: c.nome, colore: c.colore, punti: settimane.map((r) => valoreDi(r, c.nome)) }));
+  const tratti = settimane.reduce((t, r, k) => {
+    if (k === 0 || r.dati.metodo !== settimane[k - 1].dati.metodo) t.push([k, k]); else t[t.length - 1][1] = k;
+    return t;
+  }, []);
   const tuttiPunti = andamento.flatMap((a) => a.punti);
-  const yMin = Math.floor(Math.min(...tuttiPunti, 100) - 2), yMax = Math.ceil(Math.max(...tuttiPunti, 0) + 2);
-  const px = (i) => 14 + i * (272 / Math.max(1, settimaneAndamento - 1));
-  const py = (v) => 8 + (yMax - v) / Math.max(1, yMax - yMin) * 64;
+  const yMin = Math.floor((Math.min(...tuttiPunti, 100) - 1) / 5) * 5, yMax = Math.ceil((Math.max(...tuttiPunti, 0) + 1) / 5) * 5;
+  const px = (k) => 34 + k * (222 / Math.max(1, settimane.length - 1));
+  const py = (v) => 14 + (yMax - v) / Math.max(1, yMax - yMin) * 82;
+  const griglia = []; for (let v = yMin; v <= yMax; v += 5) griglia.push(v);
+
+  // Cosa e' cambiato rispetto alla settimana prima.
+  const prima = storia[storia.length - 1]?.id === stima.id ? storia[storia.length - 2] : storia[storia.length - 1];
+  let settimanale = null;
+  if (prima && principali.length === 2) {
+    const mosse = principali.map((c) => {
+      const v = (prima.dati?.coalizioni || []).find((x) => x.nome === c.nome)?.valore;
+      return v == null ? null : { nome: c.nome, d: Math.round((c.valore - v) * 10) / 10 };
+    }).filter((m) => m && Math.abs(m.d) >= 0.5);
+    settimanale = prima.dati?.metodo !== d.metodo ? 'Questa settimana è cambiato il metodo di calcolo: il confronto con quella prima non sarebbe corretto.' :
+    mosse.length === 0 ? 'Le due coalizioni sono ferme rispetto alla settimana scorsa.' :
+    `Rispetto alla settimana scorsa: ${mosse.map((m) => `${m.nome} ${m.d > 0 ? '+' : '−'}${num(Math.abs(m.d))}`).join(', ')}.`;
+  }
+
+  // Lo scenario non puo' essere piu' sicuro della stima da cui parte: ha almeno lo stesso margine.
+  const margineBase = Math.max(0, ...principali.map((c) => c.forbice || 0));
+  const righeScenario = (scenario?.righe || []).map((r) => {
+    const uguale = coalizioni.find((c) => c.nome === r.nome && c.min != null && r.min === c.valore && r.max === c.valore);
+    if (uguale) return { ...r, centro: uguale.valore, min: uguale.min, max: uguale.max };
+    const centro = (r.min + r.max) / 2;
+    const mezzo = Math.max((r.max - r.min) / 2, margineBase);
+    return { ...r, centro, min: Math.max(0, Math.round((centro - mezzo) * 2) / 2), max: Math.min(100, Math.round((centro + mezzo) * 2) / 2) };
+  });
+  const scenarioMax = Math.max(60, ...righeScenario.map((r) => r.max));
+  const stime = Object.fromEntries([...(d.liste || []), ...(d.minori || [])].map((l) => [semplice(l.nome), l.stima]));
 
   const indecisi = d.indecisi || null;
   const indecisiValori = (indecisi?.sondaggi || []).map((x) => x.indecisi).filter((v) => v != null);
@@ -146,9 +184,9 @@ export default function TermometroSicilia() {
           {errore && <span className="termo-errore">{errore}</span>}
         </div>}
 
-      <div className="sond-grid">
+      <div className="sond-grid termo-grid">
         <div>
-          <div className="sondaggi-card">
+          <div className="sondaggi-card t-o1">
             <div className="termo-testata">
               <span className="termo-badge"><Info size={14} aria-hidden="true" /> Stima · non è un sondaggio</span>
               <span className="termo-data">Settimana del {settimana}</span>
@@ -173,50 +211,63 @@ export default function TermometroSicilia() {
               {altre.map((c) => <div key={c.nome}><i style={{ background: c.colore }} /><span>{c.nome}</span><b>{pct(c.valore)}</b></div>)}
             </div>
             {verdetto && <p className="termo-verdetto"><b>{verdetto.testa}</b> {verdetto.testo}</p>}
+            {settimanale && <p className="termo-settimana">{settimanale}</p>}
             <div className="termo-andamento">
               <b>Andamento</b>
-              {settimaneAndamento >= 2 ?
+              {settimane.length >= 2 ?
               <>
-                  <svg viewBox="0 0 300 80" role="img" aria-label={andamento.map((a) => `${a.nome}: da ${pct(a.punti[0])} a ${pct(a.punti[a.punti.length - 1])}`).join('; ')}>
+                  <svg viewBox="0 0 300 116" role="img" aria-label={andamento.map((a) => `${a.nome}: oggi ${pct(a.punti[a.punti.length - 1])}`).join('; ') + (tratti.length > 1 ? '. La linea si interrompe dove è cambiato il metodo.' : '')}>
+                    {griglia.map((v) => <g key={v} className="termo-griglia"><line x1="30" x2="262" y1={py(v)} y2={py(v)} /><text x="24" y={py(v) + 3} textAnchor="end">{v}%</text></g>)}
+                    {tratti.slice(1).map(([k]) => <line key={k} className="termo-cambio" x1={(px(k) + px(k - 1)) / 2} x2={(px(k) + px(k - 1)) / 2} y1="6" y2="100" />)}
                     {andamento.map((a) =>
                   <g key={a.nome}>
-                        <polyline fill="none" stroke={a.colore} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" points={a.punti.map((v, i) => `${px(i)},${py(v)}`).join(' ')} />
-                        {a.punti.map((v, i) => <circle key={i} cx={px(i)} cy={py(v)} r="4" fill={a.colore} />)}
+                        {tratti.map(([da, fino], t) => {
+                      const vecchio = t < tratti.length - 1;
+                      const punti = a.punti.slice(da, fino + 1);
+                      return (
+                        <g key={da} opacity={vecchio ? .35 : 1}>
+                              <polyline fill="none" stroke={a.colore} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" points={punti.map((v, k) => `${px(da + k)},${py(v)}`).join(' ')} />
+                              {punti.map((v, k) => <circle key={k} cx={px(da + k)} cy={py(v)} r="2.8" fill={a.colore} />)}
+                            </g>);
+                    })}
+                        <text className="termo-ora" x="264" y={py(a.punti[a.punti.length - 1]) + 4} fill={a.colore}>{pct(a.punti[a.punti.length - 1])}</text>
                       </g>
                   )}
                   </svg>
-                  <div className="termo-andamento-piede"><span>{giorno(storia[storia.length - settimaneAndamento].settimana, 'd MMM')}</span><span>{giorno(stima.settimana, 'd MMM')}</span></div>
+                  <div className="termo-andamento-piede"><span>{giorno(settimane[0].settimana, 'd MMM')}</span><span>{giorno(settimane[settimane.length - 1].settimana, 'd MMM')}</span></div>
+                  {tratti.length > 1 && <p className="termo-piccolo">Dal {giorno(settimane[tratti[tratti.length - 1][0]].settimana, 'd MMMM')} (linea tratteggiata) il calcolo è stato corretto. Il salto tra prima e dopo dipende soprattutto da questo, non dagli elettori.</p>}
                 </> :
               <span>È la prima stima: l'andamento settimana per settimana comparirà dal prossimo aggiornamento.</span>}
             </div>
           </div>
 
-          <div className="sondaggi-card">
-            <h2>La corsa per il presidente</h2>
-            <div className="card-meta">Chi vince davvero le Regionali</div>
-            <p className="termo-testo">{d.presidente?.testo || 'Le Regionali le vince il candidato presidente che prende più voti, non la lista più forte. E si può votare un candidato e, insieme, una lista di un\'altra coalizione: nel 2022 Schifani prese il 42,1% contro il 50% delle sue liste, De Luca il 24% contro il 18% delle sue.'}</p>
-            <div className="termo-fonti">{d.presidente?.stato || 'I candidati non sono ancora ufficiali. Quando lo saranno, qui comparirà una stima a parte per la presidenza. Intanto i sondaggi sui nomi sono nella scheda «Candidati Sicilia».'}</div>
-          </div>
-
+          <CercaComune className="t-o3" />
           {scenario &&
-          <div className="sondaggi-card termo-scenario">
+          <div className="sondaggi-card termo-scenario t-o6">
               <span className="termo-kicker">Scenario</span>
               <h2>{scenario.titolo}</h2>
               <div className="termo-scenario-righe">
-                {scenario.righe.map((r, i) =>
+                {righeScenario.map((r, i) =>
               <div key={r.nome}>
-                    <div className="termo-riga-testa"><span>{r.nome}</span><b>{forbice(r.min, r.max)}</b></div>
-                    <div className="termo-scenario-track"><span className={i === 0 ? 'a' : 'b'} style={{ width: `${(r.min + r.max) / 2 / scenarioMax * 100}%` }} /></div>
+                    <div className="termo-riga-testa"><span>{r.nome}</span><b>tra {num(r.min)} e {pct(r.max)}</b></div>
+                    <div className="termo-scenario-track"><span className={i === 0 ? 'a' : 'b'} style={{ width: `${r.centro / scenarioMax * 100}%` }} /></div>
                   </div>
               )}
               </div>
               {scenario.nota && <p>{scenario.nota}</p>}
             </div>}
 
+          <div className="sondaggi-card t-o7">
+            <h2>La corsa per il presidente</h2>
+            <div className="card-meta">Chi vince davvero le Regionali</div>
+            <p className="termo-testo">{d.presidente?.testo || 'Vince il candidato presidente più votato, non la coalizione di liste più forte. Nel 2022 Schifani prese il 42,1% contro il 50% delle sue liste, De Luca il 24% contro il 18%.'}</p>
+            <div className="termo-fonti">{d.presidente?.stato || 'I candidati non sono ancora ufficiali. Quando lo saranno, qui comparirà la stima per il presidente. Intanto i sondaggi sui nomi sono in «Candidati Sicilia».'}</div>
+          </div>
+
           {(d.eventi || []).length > 0 &&
-          <div className="sondaggi-card">
+          <div className="sondaggi-card t-o8">
               <h2>Cosa ha mosso i numeri</h2>
-              <div className="card-meta">Gli eventi della settimana e l'effetto applicato, in punti</div>
+              <div className="card-meta">Gli eventi che pesano ancora e il loro effetto, in punti</div>
               <div className="termo-eventi">
                 {d.eventi.map((e) =>
               <div key={e.titolo} className="termo-evento">
@@ -236,7 +287,7 @@ export default function TermometroSicilia() {
         </div>
 
         <div>
-          <div className="sondaggi-card">
+          <div className="sondaggi-card t-o2">
             <h2>Le liste</h2>
             <div className="card-meta">Il pallino è la stima. La fascia colorata è la forbice: il valore vero può stare ovunque lì dentro.</div>
             <div className="termo-asse" aria-hidden="true">{tacche.map((t, i) => <span key={t}>{num(t)}{i === tacche.length - 1 ? '%' : ''}</span>)}</div>
@@ -253,7 +304,7 @@ export default function TermometroSicilia() {
                 </div>
                 <div className="termo-lista-piede">
                   <span>Forbice {forbice(l.min, l.max)}</span>
-                  <span className="termo-tendenza"><TendenzaIcona t={l.tendenza} />{l.tendenza_testo}</span>
+                  {l.tendenza !== 'stabile' && <span className="termo-tendenza"><TendenzaIcona t={l.tendenza} />{l.tendenza_testo}</span>}
                 </div>
               </div>
             )}
@@ -264,41 +315,8 @@ export default function TermometroSicilia() {
               </div>}
           </div>
 
-          {indecisi && (indecisiValori.length > 0 || indecisi.affluenza_precedente) &&
-          <div className="sondaggi-card">
-              <h2>Chi non ha ancora deciso</h2>
-              <div className="card-meta">Il motivo principale per cui tutto può cambiare</div>
-              {indecisiValori.length > 0 &&
-            <div className="termo-indecisi">
-                  <span className="termo-big-pct">{forbice(Math.min(...indecisiValori), Math.max(...indecisiValori))}</span>
-                  <span>degli intervistati non indica un partito, secondo i sondaggi usati. Le percentuali del Termometro sono calcolate solo su chi lo indica.</span>
-                </div>}
-              <div className="termo-legenda">
-                {(indecisi.sondaggi || []).map((x) =>
-              <div key={x.istituto + x.al}>
-                    <span>{x.istituto}, {giorno(x.al, 'MMMM yyyy')}</span>
-                    <b>{x.indecisi != null ? `${pct(x.indecisi)} indecisi` : `affluenza attesa ${String(x.affluenza).replace('-', '–')}`}</b>
-                  </div>
-              )}
-                {indecisi.affluenza_precedente &&
-              <div><span>{indecisi.affluenza_precedente.elezione}: ha votato</span><b>{pct(indecisi.affluenza_precedente.valore)}</b></div>}
-              </div>
-            </div>}
-
-          {attenzione.length > 0 &&
-          <div className="sondaggi-card">
-              <h2>Di chi si parla</h2>
-              <div className="card-meta">Titoli sui giornali siciliani negli ultimi 14 giorni, e nei 14 prima. Misura l'attenzione, non il consenso.</div>
-              {attenzione.map((a) =>
-            <div className="poll-item" key={a.nome}>
-                  <div className="termo-riga-testa"><span className="poll-party">{a.nome}</span><span><b>{a.ora}</b> <small>· erano {a.prima}</small></span></div>
-                  <div className="poll-track"><div className="poll-fill" style={{ width: `${a.ora / attMax * 100}%` }} /></div>
-                </div>
-            )}
-            </div>}
-
           {Array.isArray(pagella) &&
-          <div className="sondaggi-card">
+          <div className="sondaggi-card t-o4">
               <h2>La pagella</h2>
               <div className="card-meta">Quanto ci avevamo preso: la stima pubblicata prima, messa accanto ai sondaggi usciti dopo e al voto vero</div>
               {pagella.length === 0 ?
@@ -320,20 +338,51 @@ export default function TermometroSicilia() {
             )}
             </div>}
 
-          <div className="sondaggi-card">
-            <h2>Come lo calcoliamo</h2>
-            <div className="card-meta">Quattro passaggi, sempre gli stessi</div>
+          <ConfermaComunali stime={stime} className="t-o5" />
+
+          {indecisi && (indecisiValori.length > 0 || indecisi.affluenza_precedente) &&
+          <Approfondisci titolo="Chi non ha ancora deciso" sotto="Il motivo principale per cui tutto può cambiare" className="t-o9">
+              {indecisiValori.length > 0 &&
+            <div className="termo-indecisi">
+                  <span className="termo-big-pct">{forbice(Math.min(...indecisiValori), Math.max(...indecisiValori))}</span>
+                  <span>degli intervistati non indica un partito, secondo i sondaggi usati. Le percentuali del Termometro sono calcolate solo su chi lo indica.</span>
+                </div>}
+              <div className="termo-legenda">
+                {(indecisi.sondaggi || []).map((x) =>
+              <div key={x.istituto + x.al}>
+                    <span>{x.istituto}, {giorno(x.al, 'MMMM yyyy')}</span>
+                    <b>{x.indecisi != null ? `${pct(x.indecisi)} indecisi` : `affluenza attesa ${String(x.affluenza).replace('-', '–')}`}</b>
+                  </div>
+              )}
+                {indecisi.affluenza_precedente &&
+              <div><span>{indecisi.affluenza_precedente.elezione}: ha votato</span><b>{pct(indecisi.affluenza_precedente.valore)}</b></div>}
+              </div>
+            </Approfondisci>}
+
+          {attenzione.length > 0 &&
+          <Approfondisci titolo="Di chi si parla" sotto="Titoli sui giornali siciliani in 14 giorni: attenzione, non consenso" className="t-o10">
+              {attenzione.map((a) =>
+            <div className="poll-item" key={a.nome}>
+                  <div className="termo-riga-testa"><span className="poll-party">{a.nome}</span><span><b>{a.ora}</b> <small>· erano {a.prima}</small></span></div>
+                  <div className="poll-track"><div className="poll-fill" style={{ width: `${a.ora / attMax * 100}%` }} /></div>
+                </div>
+            )}
+            </Approfondisci>}
+
+          <Approfondisci titolo="Come lo calcoliamo" sotto="Sondaggi usati, passaggi e limiti" className="t-o11">
             <ol className="termo-passi">
-              <li><b>Partiamo dai sondaggi pubblicati.</b> Ne facciamo la media: pesano di più i recenti, quelli con più interviste e gli istituti che in passato hanno sbagliato meno; pesano meno quelli pagati da un partito e i dati isolati, lontani da tutti gli altri. Per i partiti nazionali teniamo conto anche di come si sono mossi nei sondaggi nazionali da allora.</li>
-              <li><b>Teniamo conto del voto vero.</b> Il risultato delle ultime Regionali tira un po' la stima verso di sé: poco quando i sondaggi sono freschi, di più quando sono vecchi.</li>
-              <li><b>Leggiamo la settimana.</b> Eventi, tono delle notizie e attenzione spostano la stima di poco: al massimo 1,5 punti per volta. E scadono: un evento pesa pieno per tre settimane, poi la metà ogni tre.</li>
-              <li><b>Diamo una forbice.</b> Ogni percentuale esce con il suo margine: si allarga quando i sondaggi sono pochi, vecchi o in disaccordo tra loro, si stringe quando sono recenti e concordi.</li>
+              <li><b>Partiamo dai sondaggi pubblicati.</b> Pesano di più i recenti, quelli con più interviste e gli istituti che in passato hanno sbagliato meno. Pesano meno quelli pagati da un partito e i dati lontani da tutti gli altri.</li>
+              <li><b>Teniamo conto del voto vero.</b> Le ultime Regionali tirano un po' la stima verso di sé. Di più per le liste radicate nei territori, come Dc e Autonomisti, che i sondaggi del 2022 avevano sottovalutato.</li>
+              <li><b>Leggiamo la settimana.</b> Un fatto importante sposta la stima di poco, e il suo effetto si consuma col tempo. Le notizie da sole sono un segnale debole: contano meno dei sondaggi.</li>
+              <li><b>Diamo una forbice.</b> È misurata sugli errori veri fatti in passato, non scelta a occhio: più il voto è lontano e i sondaggi sono pochi, più è larga.</li>
+              <li><b>Impariamo dagli errori.</b> Quando esce un sondaggio nuovo, o si vota, la stima già pubblicata riceve un voto nella pagella. In base a quello il calcolo si regola a piccoli passi.</li>
+              <li><b>Controlliamo con i Comuni.</b> I risultati ufficiali delle Comunali dicono se la direzione è giusta. Non entrano nel numero.</li>
             </ol>
             {d.base?.testo &&
             <div className="termo-fonti" style={{ marginBottom: 10 }}><b>Quanto è solida la base.</b> {d.base.testo}</div>}
             {(d.sondaggi || []).length > 0 &&
             <div className="termo-fonti"><b>Sondaggi usati.</b> {d.sondaggi.join(' · ')}.</div>}
-          </div>
+          </Approfondisci>
         </div>
       </div>
 
