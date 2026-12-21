@@ -156,6 +156,8 @@ export default function TermometroSicilia() {
   // Lo scenario non puo' essere piu' sicuro della stima da cui parte: ha almeno lo stesso margine.
   const margineBase = Math.max(0, ...principali.map((c) => c.forbice || 0));
   const righeScenario = (scenario?.righe || []).map((r) => {
+    const uguale = coalizioni.find((c) => c.nome === r.nome && c.min != null && r.min === c.valore && r.max === c.valore);
+    if (uguale) return { ...r, centro: uguale.valore, min: uguale.min, max: uguale.max };
     const centro = (r.min + r.max) / 2;
     const mezzo = Math.max((r.max - r.min) / 2, margineBase);
     return { ...r, centro, min: Math.max(0, Math.round((centro - mezzo) * 2) / 2), max: Math.min(100, Math.round((centro + mezzo) * 2) / 2) };
@@ -239,7 +241,7 @@ export default function TermometroSicilia() {
             </div>
           </div>
 
-          <CercaComune className="t-o4" />
+          <CercaComune className="t-o3" />
           {scenario &&
           <div className="sondaggi-card termo-scenario t-o6">
               <span className="termo-kicker">Scenario</span>
@@ -314,7 +316,7 @@ export default function TermometroSicilia() {
           </div>
 
           {Array.isArray(pagella) &&
-          <div className="sondaggi-card t-o3">
+          <div className="sondaggi-card t-o4">
               <h2>La pagella</h2>
               <div className="card-meta">Quanto ci avevamo preso: la stima pubblicata prima, messa accanto ai sondaggi usciti dopo e al voto vero</div>
               {pagella.length === 0 ?
