@@ -86,7 +86,7 @@ export function CercaComune({ className = '' }) {
               <div className="termo-voto" key={c.nome}>
                       <div className="termo-riga-testa"><span>{c.eletto ? <b>{c.nome}</b> : c.nome}{c.eletto && <em className="termo-eletto">Sindaco</em>}</span><span className="termo-voti"><b>{migliaia(c.voti)} {c.voti === 1 ? 'voto' : 'voti'}</b> <small>· {pct(c.pct)}</small></span></div>
                       <div className="termo-range"><span className="termo-band pieno" style={{ left: 0, width: `${c.pct}%`, background: c.eletto ? 'var(--acc)' : '#8A91A6' }} /></div>
-                      {(c.liste || []).length > 0 && <small className="termo-lista-nome">{c.civica ? (c.liste.length === 1 ? 'Lista civica' : 'Liste civiche') : (c.liste.length === 1 ? 'Lista' : 'Liste')}: {c.liste.slice(0, 4).map(titolo).join(', ')}{c.liste.length > 4 ? ` e altre ${c.liste.length - 4}` : ''}</small>}
+                      {(c.liste || []).length > 0 && <small className="termo-lista-nome">{c.civica ? (c.liste.length === 1 ? 'Lista civica' : 'Liste civiche') : (c.liste.length === 1 ? 'Lista' : 'Liste')}: {c.liste.slice(0, 4).map(titolo).join(', ')}{c.liste.length > 4 ? (c.liste.length - 4 === 1 ? ' e un’altra' : ` e altre ${c.liste.length - 4}`) : ''}</small>}
                     </div>
               )}
                 </> :
