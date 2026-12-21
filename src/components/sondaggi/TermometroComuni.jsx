@@ -57,7 +57,7 @@ export function CercaComune({ className = '' }) {
       <div className="card-meta">Come ha votato alle Regionali 2022, chi è stato eletto sindaco, quando si rivota</div>
       <form className="termo-cerca" onSubmit={invio} role="search">
         <Search size={18} aria-hidden="true" />
-        <input type="search" value={testo} onChange={(e) => setTesto(e.target.value)} placeholder="Scrivi il nome, per esempio Blufi" aria-label="Nome del comune" autoComplete="off" />
+        <input type="search" value={testo} onChange={(e) => setTesto(e.target.value)} placeholder="Scrivi il nome del comune" aria-label="Nome del comune" autoComplete="off" />
       </form>
       {elencoKo && <p className="termo-testo">In questo momento l'elenco dei comuni non si carica. Riprova tra poco.</p>}
       {semplice(testo).length >= 2 && comuni &&
