@@ -302,6 +302,14 @@
   .termo-comune { margin-top:20px; }
   .rd .termo-comune h3 { font-size:1.35rem; margin:0 0 12px; }
   .termo-comune h3 small { font-size:14px; font-weight:600; opacity:.6; text-transform:none; letter-spacing:0; }
+  .termo-blocco { margin-top:18px; padding:18px 18px 16px; border-radius:22px; border:1.5px solid rgba(28,34,51,.12); }
+  .rd .termo-blocco h4 { margin:0; font-family:'Rubik',sans-serif; font-weight:900; font-size:1.08rem; line-height:1.2; }
+  .termo-quando { margin:4px 0 10px; font-size:13px; font-weight:700; opacity:.65; }
+  .termo-avviso { margin:0 0 10px; padding:10px 14px; border-radius:14px; background:var(--tint); opacity:1; }
+  .termo-voti { text-align:right; white-space:nowrap; }
+  .termo-eletto { display:inline-block; margin-left:8px; padding:2px 9px; border-radius:999px; background:var(--tint); font-style:normal; font-weight:800; font-size:11.5px; vertical-align:1px; }
+  .termo-lista-nome { display:block; font-size:12.5px; line-height:1.45; opacity:.68; }
+  .termo-rivota { margin:14px 0 0; }
   .termo-sotto { display:block; margin:18px 0 8px; font-size:12px; text-transform:uppercase; letter-spacing:.08em; opacity:.6; }
   .termo-voto { padding:6px 0; }
   .termo-voto .termo-range { margin:7px 0 4px; height:10px; }
