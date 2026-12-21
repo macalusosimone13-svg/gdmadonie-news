@@ -77,7 +77,7 @@ export function CercaComune({ className = '' }) {
         {scheda &&
         <div className="termo-comune">
             <h3>{scheda.comune} <small>{PROVINCE[scheda.provincia]}</small></h3>
-            <section className="termo-blocco">
+            <div className="termo-blocco">
               <h4>Chi ha vinto in paese</h4>
               {comunali ?
             <>
@@ -95,8 +95,8 @@ export function CercaComune({ className = '' }) {
                 {scheda.data_fissata ? <b>{format(new Date(scheda.data_fissata), 'd MMMM yyyy', { locale: it })}</b> :
               scheda.prossimo_voto ? <><b>{scheda.prossimo_voto}</b>, alla scadenza naturale (data non ancora fissata)</> : 'da verificare'}.
               </p>
-            </section>
-            <section className="termo-blocco">
+            </div>
+            <div className="termo-blocco">
               <h4>Come ha votato per la Regione</h4>
               <p className="termo-quando">Elezioni Regionali del 25 settembre 2022 · {migliaia(scheda.voti)} voti ai partiti</p>
               <p className="termo-piccolo termo-avviso">È un'altra elezione: qui si votavano i partiti per la Regione, non il sindaco.</p>
@@ -108,7 +108,7 @@ export function CercaComune({ className = '' }) {
                 </div>
             )}
               {altri.length > 0 && <p className="termo-piccolo">Altre liste: {altri.map((r) => `${nomePartito(r.nome)} ${migliaia(r.voti)}`).join(', ')}.</p>}
-            </section>
+            </div>
           </div>}
       </div>
       <div className="termo-piccolo">Fonte: Regione Siciliana, Servizio elettorale.</div>
