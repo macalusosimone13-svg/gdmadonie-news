@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Search } from 'lucide-react';
+import { Search, ChevronDown } from 'lucide-react';
 import { format } from 'date-fns';
 import { it } from 'date-fns/locale';
 import { supabase } from '@/lib/supabaseClient';
@@ -141,8 +141,9 @@ export function ConfermaComunali({ stime, className = '' }) {
   const max = Math.max(1, ...righe.map((r) => r.tenuta));
 
   return (
-    <div className={`sondaggi-card ${className}`}>
-      <h2>Le Comunali confermano?</h2>
+    <details className={`sondaggi-card termo-apri ${className}`}>
+      <summary><span><b>Le Comunali confermano?</b><small>Il voto vero nei comuni, come controllo</small></span><ChevronDown size={20} aria-hidden="true" /></summary>
+      <div className="termo-apri-corpo">
       <div className="card-meta">Voto vero nei comuni {dal}–{al}, confrontato con le Regionali 2022 negli stessi comuni</div>
       <p className="termo-verdetto primo">
         {meglio.length + peggio.length === 0 ? <><b>Sì, in gran parte.</b> Chi regge meglio nelle Comunali è anche chi regge meglio nella nostra stima.</> :
@@ -157,5 +158,6 @@ export function ConfermaComunali({ stime, className = '' }) {
         </div>
       )}
       <div className="termo-piccolo">Più lunga è la barra, più la lista ha tenuto. Quasi tutte scendono perché nei comuni molti voti vanno alle liste civiche: conta l'ordine, non la percentuale. Valgono solo i comuni in cui la lista si è presentata (da {Math.min(...righe.map((r) => r.comuni))} a {Math.max(...righe.map((r) => r.comuni))} per partito). È un controllo e non cambia la stima.</div>
-    </div>);
+      </div>
+    </details>);
 }
