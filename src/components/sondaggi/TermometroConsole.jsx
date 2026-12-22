@@ -83,38 +83,63 @@ export function Indicatore({ sinistra, destra, margine, verdetto }) {
     </div>);
 }
 
-export function Andamento({ serie, date, tratti, yMin, yMax }) {
-  const L = 340, sx = 38, dx = 52, su = 16, H = 190, giu = 26;
-  const n = date.length;
-  const px = (k) => sx + k * ((L - sx - dx) / Math.max(1, n - 1));
+const MESI = ['gen', 'feb', 'mar', 'apr', 'mag', 'giu', 'lug', 'ago', 'set', 'ott', 'nov', 'dic'];
+const ms = (g) => new Date(`${g}T12:00:00Z`).getTime();
+
+// Una linea sola, calcolata tutta con il metodo di oggi. Cerchi vuoti = voto vero; tratteggio = periodo senza sondaggi.
+// punti: [{ giorno, tipo: 'voto' | 'stima', sinistra, destra }]
+export function Andamento({ punti, sinistra, destra }) {
+  const [tutto, setTutto] = useState(true);
+  const fine = punti[punti.length - 1];
+  const daMs = ms(fine.giorno) - 365 * 864e5;
+  const visti = tutto ? punti : punti.filter((p) => ms(p.giorno) >= daMs);
+  const voti = visti.filter((p) => p.tipo === 'voto'), stime = visti.filter((p) => p.tipo === 'stima');
+  const L = 340, sx = 36, dx = 56, su = 14, H = 226, giu = 42;
+  const t0 = ms(visti[0].giorno), t1 = ms(fine.giorno);
+  const px = (g) => sx + (ms(g) - t0) / Math.max(1, t1 - t0) * (L - sx - dx);
+  const valori = visti.flatMap((p) => [p.sinistra, p.destra]);
+  const yMin = Math.floor((Math.min(...valori) - 1) / 5) * 5, yMax = Math.ceil((Math.max(...valori) + 1) / 5) * 5;
   const py = (v) => su + (yMax - v) / Math.max(1, yMax - yMin) * (H - su - giu);
-  const griglia = []; for (let v = yMin; v <= yMax; v += 5) griglia.push(v);
-  const taglio = tratti.length > 1 ? (px(tratti[tratti.length - 1][0]) + px(tratti[tratti.length - 1][0] - 1)) / 2 : null;
-  // Le due etichette finali non devono sovrapporsi.
-  const fine = serie.map((s) => py(s.punti[n - 1]));
-  if (fine.length === 2 && Math.abs(fine[0] - fine[1]) < 18) {
-    const m = (fine[0] + fine[1]) / 2, verso = fine[0] <= fine[1] ? -1 : 1;
-    fine[0] = m + 9 * verso; fine[1] = m - 9 * verso;
+  const griglia = []; for (let v = yMin; v <= yMax; v += yMax - yMin > 20 ? 10 : 5) griglia.push(v);
+  const serie = [{ k: 'sinistra', c: sinistra }, { k: 'destra', c: destra }];
+  const linea = (l, k) => l.map((p) => `${px(p.giorno).toFixed(1)},${py(p[k]).toFixed(1)}`).join(' ');
+  const mese = (g) => `${MESI[+g.slice(5, 7) - 1]} ${g.slice(0, 4)}`;
+  const y = serie.map(({ k }) => py(fine[k]));
+  if (Math.abs(y[0] - y[1]) < 18) {
+    const m = (y[0] + y[1]) / 2, verso = y[0] <= y[1] ? -1 : 1;
+    y[0] = m + 9 * verso; y[1] = m - 9 * verso;
   }
   return (
-    <svg className="tc-andamento" viewBox={`0 0 ${L} ${H}`} role="img" aria-label={serie.map((s) => `${s.nome}: oggi ${pct(s.punti[n - 1])}`).join('; ') + (taglio ? '. La linea si interrompe dove è cambiato il metodo.' : '')}>
-      {griglia.map((v) => <g key={v} className="tc-riga"><line x1={sx} x2={L - dx + 6} y1={py(v)} y2={py(v)} /><text x={sx - 8} y={py(v) + 4} textAnchor="end">{v}%</text></g>)}
-      {taglio && <><rect className="tc-prima" x={sx} y={su - 8} width={taglio - sx} height={H - su - giu + 8} /><line className="tc-taglio" x1={taglio} x2={taglio} y1={su - 8} y2={H - giu} /></>}
-      {serie.map((s, i) =>
-      <g key={s.nome} className="tc-col" style={s.tinte}>
-          {tratti.map(([da, a], t) =>
-        <g key={da} opacity={t < tratti.length - 1 ? 0.45 : 1}>
-              <polyline className="tc-tratto" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" points={s.punti.slice(da, a + 1).map((v, k) => `${px(da + k).toFixed(1)},${py(v).toFixed(1)}`).join(' ')} />
-            </g>
+    <>
+      <div className="tc-scelta" role="group" aria-label="Periodo del grafico">
+        <button type="button" aria-pressed={tutto} onClick={() => setTutto(true)}>Dal 2022</button>
+        <button type="button" aria-pressed={!tutto} onClick={() => setTutto(false)}>Ultimo anno</button>
+      </div>
+      <svg className="tc-andamento" viewBox={`0 0 ${L} ${H}`} role="img" aria-label={`Da ${mese(visti[0].giorno)} a oggi. ${serie.map(({ k, c }) => `${c.nome}: da ${pct(visti[0][k])} a ${pct(fine[k])}`).join('; ')}.`}>
+        {griglia.map((v) => <g key={v} className="tc-riga"><line x1={sx} x2={L - dx + 6} y1={py(v)} y2={py(v)} /><text x={sx - 7} y={py(v) + 4} textAnchor="end">{v}%</text></g>)}
+        {voti.map((p) => <line key={p.giorno} className="tc-taglio" x1={px(p.giorno)} x2={px(p.giorno)} y1={su} y2={H - giu} />)}
+        {serie.map(({ k, c }, i) =>
+        <g key={k} className="tc-col" style={c.tinte}>
+            {voti.length > 0 && stime.length > 0 && <polyline className="tc-tratto" strokeWidth="2" strokeDasharray="2 6" strokeLinecap="round" opacity=".75" points={linea([...voti, stime[0]], k)} />}
+            <polyline className="tc-tratto" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" points={linea(stime, k)} />
+            {voti.map((p) => <circle key={p.giorno} className="tc-vuoto" cx={px(p.giorno)} cy={py(p[k])} r="5" />)}
+            <circle cx={px(fine.giorno)} cy={py(fine[k])} r="9" className="tc-pieno" opacity=".25" />
+            <circle cx={px(fine.giorno)} cy={py(fine[k])} r="4.5" className="tc-pieno" />
+            <text className="tc-ora tc-pieno" x={L - dx + 11} y={y[i] + 5}>{num(fine[k])}</text>
+          </g>
         )}
-          <circle cx={px(n - 1)} cy={py(s.punti[n - 1])} r="9" className="tc-pieno" opacity=".25" />
-          <circle cx={px(n - 1)} cy={py(s.punti[n - 1])} r="4.5" className="tc-pieno" />
-          <text className="tc-ora tc-pieno" x={L - dx + 12} y={fine[i] + 5}>{num(s.punti[n - 1])}</text>
-        </g>
-      )}
-      <text className="tc-data" x={sx} y={H - 6}>{date[0]}</text>
-      <text className="tc-data" x={px(n - 1)} y={H - 6} textAnchor="end">{date[n - 1]}</text>
-    </svg>);
+        {(tutto && voti.length > 0 ? voti : [visti[0]]).map((p, i) => {
+          const [nome, anno] = (p.etichetta || mese(p.giorno)).split(' ');
+          const x = i === 0 ? sx : px(p.giorno), dove = i === 0 ? 'start' : 'middle';
+          return <text key={p.giorno} className="tc-data" textAnchor={dove}><tspan x={x} y={H - 22}>{nome}</tspan><tspan x={x} y={H - 7}>{anno}</tspan></text>;
+        })}
+        <text className="tc-data" x={px(fine.giorno)} y={H - 22} textAnchor="end">oggi</text>
+      </svg>
+      <p className="termo-piccolo">
+        {tutto && voti.length > 0 && <>I cerchi vuoti sono il voto vero. Il tratteggio copre il periodo senza sondaggi siciliani. Nel 2022 Pd, M5S e sinistra correvano divisi: qui sono sommati. </>}
+        Le stime sono calcolate tutte con lo stesso metodo.
+      </p>
+    </>);
 }
 
 const SIGLE = { "fratelli d'italia": 'FdI', 'sud chiama nord': 'ScN', 'forza italia': 'FI', 'partito democratico': 'Pd', 'movimento 5 stelle': 'M5S', controcorrente: 'CC', lega: 'Lega', 'democrazia cristiana': 'Dc', 'alleanza verdi-sinistra': 'Avs', 'movimento per le autonomie': 'MpA', 'futuro nazionale': 'FN' };

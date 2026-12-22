@@ -54,6 +54,17 @@ export default function TermometroSicilia() {
     staleTime: 5 * 60 * 1000
   });
 
+  // La linea dal voto del 2022 a oggi, ricalcolata dal database con il metodo attuale.
+  const { data: linea } = useQuery({
+    queryKey: ['termometro-linea'],
+    queryFn: async () => {
+      const { data, error } = await supabase.from('termometro_linea').select('giorno,tipo,etichetta,centrodestra,campo_largo').order('giorno');
+      if (error) { console.error('[supabase] termometro_linea', error); return []; }
+      return data || [];
+    },
+    staleTime: 30 * 60 * 1000
+  });
+
   // Colori e loghi delle liste: gli stessi della scheda "Regionale (liste)".
   const { data: listeSito } = useQuery({
     queryKey: ['poll-entries', 'regionale'],
@@ -121,28 +132,17 @@ export default function TermometroSicilia() {
     { margine, testa: `${a.nome} avanti.`, testo: `Il vantaggio (${num(distanza)} punti) supera il margine di errore (circa ${num(margine)}).` };
   }
 
-  // Andamento delle due coalizioni principali. Quando cambia il metodo la linea si interrompe:
-  // le stime prima e dopo non si possono confrontare tra loro.
-  const settimane = storia.filter((r) => principali.every((c) => (r.dati?.coalizioni || []).some((x) => x.nome === c.nome)));
-  const valoreDi = (r, nome) => r.dati.coalizioni.find((x) => x.nome === nome).valore;
-  const andamento = principali.map((c) => ({ nome: c.nome, tinte: c.tinte, punti: settimane.map((r) => valoreDi(r, c.nome)) }));
-  const tratti = settimane.reduce((t, r, k) => {
-    if (k === 0 || r.dati.metodo !== settimane[k - 1].dati.metodo) t.push([k, k]); else t[t.length - 1][1] = k;
-    return t;
-  }, []);
-  const tuttiPunti = andamento.flatMap((a) => a.punti);
-  const yMin = Math.floor((Math.min(...tuttiPunti, 100) - 1) / 5) * 5, yMax = Math.ceil((Math.max(...tuttiPunti, 0) + 1) / 5) * 5;
+  // Andamento: l'ultimo punto e' sempre la stima pubblicata qui sopra.
+  const punti = destra && sinistra ? [
+  ...(linea || []).filter((p) => p.giorno < stima.settimana).map((p) => ({ giorno: p.giorno, tipo: p.tipo, etichetta: p.etichetta, destra: Number(p.centrodestra), sinistra: Number(p.campo_largo) })),
+  { giorno: stima.settimana, tipo: 'stima', destra: destra.valore, sinistra: sinistra.valore }] : [];
 
-  // Cosa e' cambiato rispetto alla settimana prima.
-  const prima = storia[storia.length - 1]?.id === stima.id ? storia[storia.length - 2] : storia[storia.length - 1];
+  // Cosa e' cambiato rispetto alla settimana prima, con lo stesso metodo.
+  const prima = punti.filter((p) => p.tipo === 'stima').slice(-2, -1)[0];
   let settimanale = null;
-  if (prima && principali.length === 2) {
-    const mosse = principali.map((c) => {
-      const v = (prima.dati?.coalizioni || []).find((x) => x.nome === c.nome)?.valore;
-      return v == null ? null : { nome: c.nome, d: Math.round((c.valore - v) * 10) / 10 };
-    }).filter((m) => m && Math.abs(m.d) >= 0.5);
-    settimanale = prima.dati?.metodo !== d.metodo ? 'Questa settimana è cambiato il metodo di calcolo: il confronto con quella prima non sarebbe corretto.' :
-    mosse.length === 0 ? 'Le due coalizioni sono ferme rispetto alla settimana scorsa.' :
+  if (prima) {
+    const mosse = [[destra, 'destra'], [sinistra, 'sinistra']].map(([c, k]) => ({ nome: c.nome, d: Math.round((c.valore - prima[k]) * 10) / 10 })).filter((m) => Math.abs(m.d) >= 0.5);
+    settimanale = mosse.length === 0 ? 'Le due coalizioni sono ferme rispetto alla settimana scorsa.' :
     `Rispetto alla settimana scorsa: ${mosse.map((m) => `${m.nome} ${m.d > 0 ? '+' : '−'}${num(Math.abs(m.d))}`).join(', ')}.`;
   }
 
@@ -199,13 +199,8 @@ export default function TermometroSicilia() {
               {altre.map((c) => <div key={c.nome} className="tc-col" style={c.tinte}><span>{c.nome}</span><b>{pct(c.valore)}</b></div>)}
             </div>
             <h3>Andamento</h3>
-            {settimane.length >= 2 ?
-            <>
-                <Andamento serie={andamento} date={settimane.map((r) => giorno(r.settimana, 'd MMM'))} tratti={tratti} yMin={yMin} yMax={yMax} />
-                {settimanale && <p className="tc-frase">{settimanale}</p>}
-                {tratti.length > 1 && <p className="termo-piccolo">Dal {giorno(settimane[tratti[tratti.length - 1][0]].settimana, 'd MMMM')} il calcolo è cambiato. Il salto dipende soprattutto da questo, non dagli elettori.</p>}
-              </> :
-            <p className="tc-frase">È la prima stima: l'andamento comparirà dal prossimo aggiornamento.</p>}
+            {punti.length >= 2 && <Andamento punti={punti} sinistra={sinistra} destra={destra} />}
+            {settimanale && <p className="tc-frase">{settimanale}</p>}
           </div>
         </div>
       </section>
@@ -339,6 +334,7 @@ export default function TermometroSicilia() {
               <li><b>Leggiamo la settimana.</b> Un fatto importante sposta la stima di poco, e il suo effetto si consuma col tempo. Le notizie da sole sono un segnale debole: contano meno dei sondaggi.</li>}
               <li><b>Diamo una forbice.</b> È misurata sugli errori veri fatti in passato, non scelta a occhio: più il voto è lontano e i sondaggi sono pochi, più è larga.</li>
               <li><b>Impariamo dagli errori.</b> Quando esce un sondaggio nuovo, o si vota, la stima già pubblicata riceve un voto nella pagella. In base a quello il calcolo si regola a piccoli passi. Dal 1° settembre 2027 il metodo si blocca: fino al voto non lo tocchiamo più.</li>
+              <li><b>Ricalcoliamo anche il passato.</b> Quando il metodo migliora, rifacciamo tutta la linea dell'andamento, usando per ogni data solo i sondaggi già usciti. L'ultimo aggiornamento è del 22 dicembre 2026: alcune stime pubblicate prima erano diverse. Nella pagella resta sempre quella uscita allora.</li>
               <li><b>Controlliamo con i Comuni.</b> I risultati ufficiali delle Comunali dicono se la direzione è giusta. Non entrano nel numero.</li>
             </ol>
             {d.base?.testo &&
