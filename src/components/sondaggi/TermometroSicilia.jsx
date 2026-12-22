@@ -168,6 +168,8 @@ export default function TermometroSicilia() {
   const indecisi = d.indecisi || null;
   const indecisiValori = (indecisi?.sondaggi || []).map((x) => x.indecisi).filter((v) => v != null);
   const pagella = d.pagella;
+  // Dalla versione 0.8 le notizie non spostano piu' i numeri: restano come cronaca.
+  const senzaNotizie = parseFloat(d.metodo) >= 0.8;
   const primaStima = storia[0]?.settimana || stima.settimana;
 
   return (
@@ -241,7 +243,7 @@ export default function TermometroSicilia() {
             </div>
           </div>
 
-          <CercaComune className="t-o3" />
+          <CercaComune className="t-o4" />
           {scenario &&
           <div className="sondaggi-card termo-scenario t-o6">
               <span className="termo-kicker">Scenario</span>
@@ -266,15 +268,15 @@ export default function TermometroSicilia() {
 
           {(d.eventi || []).length > 0 &&
           <div className="sondaggi-card t-o8">
-              <h2>Cosa ha mosso i numeri</h2>
-              <div className="card-meta">Gli eventi che pesano ancora e il loro effetto, in punti</div>
+              <h2>{senzaNotizie ? 'Cosa è successo' : 'Cosa ha mosso i numeri'}</h2>
+              <div className="card-meta">{senzaNotizie ? 'I fatti politici più importanti. Non cambiano la stima.' : 'Gli eventi che pesano ancora e il loro effetto, in punti'}</div>
               <div className="termo-eventi">
                 {d.eventi.map((e) =>
               <div key={e.titolo} className="termo-evento">
                     <span className="termo-evento-data">{e.data}</span>
                     <b>{e.titolo}</b>
                     <div className="termo-chips">
-                      {(e.effetti || []).map((f) =>
+                      {(senzaNotizie ? [] : e.effetti || []).map((f) =>
                   <span key={f.lista} className={f.valore > 0 ? 'piu' : f.valore < 0 ? 'meno' : ''}>
                           {f.lista} {f.valore > 0 ? '+' : f.valore < 0 ? '−' : ''}{num(Math.abs(f.valore).toFixed(1))}
                         </span>
@@ -316,7 +318,7 @@ export default function TermometroSicilia() {
           </div>
 
           {Array.isArray(pagella) &&
-          <div className="sondaggi-card t-o4">
+          <div className="sondaggi-card t-o3">
               <h2>La pagella</h2>
               <div className="card-meta">Quanto ci avevamo preso: la stima pubblicata prima, messa accanto ai sondaggi usciti dopo e al voto vero</div>
               {pagella.length === 0 ?
@@ -338,7 +340,7 @@ export default function TermometroSicilia() {
             )}
             </div>}
 
-          <ConfermaComunali stime={stime} className="t-o5" />
+          <ConfermaComunali stime={stime} className="t-o9" />
 
           {indecisi && (indecisiValori.length > 0 || indecisi.affluenza_precedente) &&
           <Approfondisci titolo="Chi non ha ancora deciso" sotto="Il motivo principale per cui tutto può cambiare" className="t-o9">
@@ -373,9 +375,14 @@ export default function TermometroSicilia() {
             <ol className="termo-passi">
               <li><b>Partiamo dai sondaggi pubblicati.</b> Pesano di più i recenti, quelli con più interviste e gli istituti che in passato hanno sbagliato meno. Pesano meno quelli pagati da un partito e i dati lontani da tutti gli altri.</li>
               <li><b>Teniamo conto del voto vero.</b> Le ultime Regionali tirano un po' la stima verso di sé. Di più per le liste radicate nei territori, come Dc e Autonomisti, che i sondaggi del 2022 avevano sottovalutato.</li>
-              <li><b>Leggiamo la settimana.</b> Un fatto importante sposta la stima di poco, e il suo effetto si consuma col tempo. Le notizie da sole sono un segnale debole: contano meno dei sondaggi.</li>
+              {senzaNotizie ?
+              <>
+                  <li><b>Correggiamo i difetti costanti.</b> Abbiamo confrontato sondaggi e voto vero in otto Regioni, Sicilia compresa. Il Movimento 5 Stelle era sempre sopravvalutato: togliamo circa un quinto al suo dato nei sondaggi e lo dividiamo tra tutte le liste. Per gli altri partiti l'errore cambia da una Regione all'altra, quindi non correggiamo.</li>
+                  <li><b>Le notizie non entrano nel numero.</b> Le abbiamo messe alla prova: indovinavano la direzione poco più di una volta su due.</li>
+                </> :
+              <li><b>Leggiamo la settimana.</b> Un fatto importante sposta la stima di poco, e il suo effetto si consuma col tempo. Le notizie da sole sono un segnale debole: contano meno dei sondaggi.</li>}
               <li><b>Diamo una forbice.</b> È misurata sugli errori veri fatti in passato, non scelta a occhio: più il voto è lontano e i sondaggi sono pochi, più è larga.</li>
-              <li><b>Impariamo dagli errori.</b> Quando esce un sondaggio nuovo, o si vota, la stima già pubblicata riceve un voto nella pagella. In base a quello il calcolo si regola a piccoli passi.</li>
+              <li><b>Impariamo dagli errori.</b> Quando esce un sondaggio nuovo, o si vota, la stima già pubblicata riceve un voto nella pagella. In base a quello il calcolo si regola a piccoli passi. Dal 1° settembre 2027 il metodo si blocca: fino al voto non lo tocchiamo più.</li>
               <li><b>Controlliamo con i Comuni.</b> I risultati ufficiali delle Comunali dicono se la direzione è giusta. Non entrano nel numero.</li>
             </ol>
             {d.base?.testo &&
