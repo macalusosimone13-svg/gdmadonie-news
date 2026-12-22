@@ -74,7 +74,7 @@ export function FollowStats({ withStats = true }) {
           <div className="socials">
             {links.map((l) => {
             const Icon = SOCIAL_ICONS[l.icon] || SOCIAL_ICONS[l.platform] || LinkIcon;
-            return <a key={l.id} className="soc" href={l.url} target="_blank" rel="noopener noreferrer" aria-label={l.label || l.platform}><Icon size={17} /></a>;
+            return <a key={l.id} className="soc" href={l.platform === 'email' && !l.url.startsWith('mailto:') ? `mailto:${l.url}` : l.url} target="_blank" rel="noopener noreferrer" aria-label={l.label || l.platform}><Icon size={17} /></a>;
           })}
             <button type="button" className="soc" onClick={share} aria-label="Condividi il sito" title="Condividi il sito"><Share2 size={17} /></button>
           </div>
