@@ -315,9 +315,14 @@
   .termo-voto .termo-range { margin:7px 0 4px; height:10px; }
   .termo-band.pieno, .dark .rd .termo-band.pieno { opacity:1; }
   /* Termometro, versione console. Le variabili --tc-* cambiano col tema: qui il chiaro, in fondo a redesign-dark.css lo scuro */
-  .tc-sfondo { --tc-t:#0A1128; --tc-s:#4C587A; --tc-bordo:rgba(47,91,216,.2); --tc-card:linear-gradient(180deg,#fff,#F7F9FF); --tc-velo:rgba(47,91,216,.07); --tc-velo2:rgba(47,91,216,.16); --tc-zona:#0A1128; --tc-luce:drop-shadow(0 2px 4px rgba(10,17,40,.28)); --tc-punta:55%; --tc-alone:7px; --tc-avviso:#8A4B00;
+  .tc-sfondo { --tc-t:#0A1128; --tc-inv:#fff; --tc-s:#4C587A; --tc-bordo:rgba(47,91,216,.2); --tc-card:linear-gradient(180deg,#fff,#F7F9FF); --tc-velo:rgba(47,91,216,.07); --tc-velo2:rgba(47,91,216,.16); --tc-zona:#0A1128; --tc-luce:drop-shadow(0 2px 4px rgba(10,17,40,.28)); --tc-punta:55%; --tc-alone:7px; --tc-avviso:#8A4B00;
     margin:-26px calc(50% - 50vw) -100px; padding-block:34px 90px; background:#E9EFFC radial-gradient(90% 520px at 50% 0,#FFFFFF 0,rgba(255,255,255,0) 100%) no-repeat; }
   .tc-col { --c:var(--cl); }
+  .tc-scelta { display:inline-flex; gap:4px; margin-bottom:10px; padding:4px; border-radius:999px; background:var(--tc-velo2); }
+  .tc-scelta button { min-height:36px; padding:6px 16px; border-radius:999px; font-size:13.5px; font-weight:700; color:var(--tc-t); }
+  .tc-scelta button[aria-pressed="true"] { background:var(--tc-t); color:var(--tc-inv); }
+  .tc-scelta button:focus-visible { outline:3px solid var(--acc); outline-offset:2px; }
+  .tc-vuoto { fill:var(--tc-inv); stroke:var(--c); stroke-width:2.5; }
   .tc-tratto { fill:none; stroke:var(--c); } .tc-pieno { fill:var(--c); }
   .tc-console { position:relative; margin-bottom:22px; padding:28px 26px 30px; border-radius:28px; border:1px solid var(--tc-bordo); background:var(--tc-card); }
   .rd section.tc-console { padding:28px 26px 30px; }
