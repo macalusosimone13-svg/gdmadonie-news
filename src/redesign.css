@@ -236,17 +236,9 @@
   .termo-legenda div { display:flex; align-items:center; gap:10px; }
   .termo-legenda span { flex:1; }
   .termo-legenda b { font-family:'Rubik',sans-serif; font-weight:900; }
-  .sondaggi-card.termo-scenario { background:var(--notte); color:#fff; }
   .termo-kicker { display:block; font-weight:800; font-size:12px; text-transform:uppercase; letter-spacing:.12em; color:var(--chiaro); margin-bottom:10px; }
-  .rd .termo-scenario h2 { text-transform:none; line-height:1.15; letter-spacing:0; font-weight:800; margin-bottom:18px; color:#fff; }
-  .termo-scenario-righe { display:grid; gap:14px; }
   .termo-riga-testa { display:flex; align-items:baseline; justify-content:space-between; gap:12px; font-size:15px; }
   .termo-riga-testa small { opacity:.6; font-weight:600; }
-  .termo-scenario-track { background:rgba(255,255,255,.14); border-radius:999px; height:12px; margin-top:7px; overflow:hidden; }
-  .termo-scenario-track span { display:block; height:100%; border-radius:999px; }
-  .termo-scenario-track .a { background:var(--chiaro); }
-  .termo-scenario-track .b { background:#FF8FA3; }
-  .termo-scenario p { margin:16px 0 0; font-size:14px; line-height:1.5; opacity:.82; }
   .termo-asse { display:flex; justify-content:space-between; font-size:12px; font-weight:600; opacity:.55; margin-bottom:6px; }
   .termo-lista { padding:14px 0; border-top:1px solid rgba(28,34,51,.08); }
   .termo-range { position:relative; height:12px; border-radius:999px; background:var(--tint); margin:10px 0 8px; }
@@ -393,7 +385,7 @@
   @media (max-width:980px){ .tc-due{grid-template-columns:1fr} }
   @media (max-width:520px){ .tc-console, .rd section.tc-console{padding:24px 18px 26px} .tc-termometri{padding-left:34px;margin-inline:-6px} }
   @media (prefers-reduced-motion:reduce){ .tc-lancetta, .tc-mercurio{transition:none} }
-  .termo .sondaggi-card:not(.termo-scenario) { border:1px solid var(--tc-bordo); background:var(--tc-card); box-shadow:none; }
+  .termo .sondaggi-card { border:1px solid var(--tc-bordo); background:var(--tc-card); box-shadow:none; }
   .termo-apri { padding:0; }
   .termo-apri summary { display:flex; align-items:center; justify-content:space-between; gap:14px; padding:20px 26px; cursor:pointer; list-style:none; border-radius:28px; }
   .termo-apri summary::-webkit-details-marker { display:none; }

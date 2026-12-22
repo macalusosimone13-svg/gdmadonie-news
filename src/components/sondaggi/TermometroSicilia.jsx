@@ -116,7 +116,6 @@ export default function TermometroSicilia() {
     return { ...l, colore: s.colore || l.colore || 'var(--acc)', logo: s.logo || null };
   });
   const scala = Math.max(20, Math.ceil(Math.max(0, ...liste.map((l) => l.max || l.stima || 0)) / 5) * 5);
-  const scenario = d.scenario;
   const attenzione = d.attenzione || [];
   const attMax = Math.max(1, ...attenzione.map((a) => a.ora));
   const settimana = format(new Date(stima.settimana), 'd MMMM yyyy', { locale: it });
@@ -147,16 +146,6 @@ export default function TermometroSicilia() {
     `Rispetto alla settimana scorsa: ${mosse.map((m) => `${m.nome} ${m.d > 0 ? '+' : '−'}${num(Math.abs(m.d))}`).join(', ')}.`;
   }
 
-  // Lo scenario non puo' essere piu' sicuro della stima da cui parte: ha almeno lo stesso margine.
-  const margineBase = Math.max(0, ...principali.map((c) => c.forbice || 0));
-  const righeScenario = (scenario?.righe || []).map((r) => {
-    const uguale = coalizioni.find((c) => c.nome === r.nome && c.min != null && r.min === c.valore && r.max === c.valore);
-    if (uguale) return { ...r, centro: uguale.valore, min: uguale.min, max: uguale.max };
-    const centro = (r.min + r.max) / 2;
-    const mezzo = Math.max((r.max - r.min) / 2, margineBase);
-    return { ...r, centro, min: Math.max(0, Math.round((centro - mezzo) * 2) / 2), max: Math.min(100, Math.round((centro + mezzo) * 2) / 2) };
-  });
-  const scenarioMax = Math.max(60, ...righeScenario.map((r) => r.max));
   const stime = Object.fromEntries([...(d.liste || []), ...(d.minori || [])].map((l) => [semplice(l.nome), l.stima]));
 
   const indecisi = d.indecisi || null;
@@ -224,22 +213,7 @@ export default function TermometroSicilia() {
       <div className="sond-grid termo-grid">
         <div>
           <CercaComune className="t-o4" />
-          {scenario &&
-          <div className="sondaggi-card termo-scenario t-o6">
-              <span className="termo-kicker">Scenario</span>
-              <h2>{scenario.titolo}</h2>
-              <div className="termo-scenario-righe">
-                {righeScenario.map((r, i) =>
-              <div key={r.nome}>
-                    <div className="termo-riga-testa"><span>{r.nome}</span><b>tra {num(r.min)} e {pct(r.max)}</b></div>
-                    <div className="termo-scenario-track"><span className={i === 0 ? 'a' : 'b'} style={{ width: `${r.centro / scenarioMax * 100}%` }} /></div>
-                  </div>
-              )}
-              </div>
-              {scenario.nota && <p>{scenario.nota}</p>}
-            </div>}
-
-          <TermometroPresidente className="t-o7" />
+          <TermometroPresidente className="t-o6" />
 
           {(d.eventi || []).length > 0 &&
           <div className="sondaggi-card t-o8">
