@@ -86,7 +86,7 @@ export function PoliticaInBreve() {
   return (
     <div>
       <div className="section-head-row">
-        <div><span className="section-kicker">La Sicilia che decide</span><h2 className="section-title">REGIONE IN BREVE</h2></div>
+        <div><span className="section-kicker">La Sicilia che decide</span><h2 className="section-title">Regione in breve</h2></div>
       </div>
       <div className="hn-due">
         {a && b &&
