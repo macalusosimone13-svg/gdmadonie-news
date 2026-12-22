@@ -62,12 +62,15 @@ export default function HomeIdea4() {
     staleTime: 3 * 60 * 1000,
     queryFn: async () => {
       const q = (category, n) => sb44.entities.Post.filter({ status: 'published', category }, '-published_date', n);
-      const [comunicati, rubriche, sicilia, italia] = await Promise.all([q('comunicato', 8), q('news_gd', 4), q('politica_regionale', 15), q('politica_nazionale', 15)]);
-      return { comunicati: comunicati || [], rubriche: rubriche || [], sicilia: sicilia || [], italia: italia || [] };
+      // source_type fa usare l'indice: senza, la ricerca scorre tutta la rassegna e puo' scadere.
+      const [comunicati, sicilia, italia] = await Promise.all([
+      sb44.entities.Post.filter({ status: 'published', source_type: 'gd_madonie', category: 'comunicato' }, '-published_date', 20),
+      q('politica_regionale', 15), q('politica_nazionale', 15)]);
+      return { comunicati: comunicati || [], sicilia: sicilia || [], italia: italia || [] };
     }
   });
-  // Prima gli articoli del circolo, poi due rubriche recenti.
-  const nostri = [...(post?.comunicati || []).filter((p) => postImg(p)).slice(0, 6), ...(post?.rubriche || []).filter((p) => postImg(p)).slice(0, 2)];
+  // Solo articoli e video del circolo: le rubriche hanno copertine di solo testo.
+  const nostri = (post?.comunicati || []).filter((p) => postImg(p)).slice(0, 8);
 
   return (
     <PullToRefresh onRefresh={async () => { await Promise.all([refetch(), paesi.refetch()]); }}>
