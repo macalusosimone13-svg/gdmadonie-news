@@ -62,6 +62,7 @@ export function Indicatore({ sinistra, destra, margine, verdetto }) {
         <text className="tc-t3" x="34" y="188" textAnchor="middle">+{FONDO}</text>
         <text className="tc-t3" x="306" y="188" textAnchor="middle">+{FONDO}</text>
       </svg>
+      <p className="tc-spiega">Dentro l'arco chiaro la distanza è più piccola del margine di errore: nessuno è davvero avanti.</p>
       <div className="tc-sfida">
         {[sinistra, destra].map((c) =>
         <div key={c.nome} style={{ '--c': c.luce }}>
@@ -109,6 +110,8 @@ export function Andamento({ serie, date, tratti, yMin, yMax }) {
     </svg>);
 }
 
+// Fratelli d'Italia e Forza Italia, schiariti, diventerebbero lo stesso blu.
+const COLORI = { 'forza italia': '#5FD0FF' };
 const SIGLE = { "fratelli d'italia": 'FdI', 'sud chiama nord': 'ScN', 'forza italia': 'FI', 'partito democratico': 'Pd', 'movimento 5 stelle': 'M5S', controcorrente: 'CC', lega: 'Lega', 'democrazia cristiana': 'Dc', 'alleanza verdi-sinistra': 'Avs', 'movimento per le autonomie': 'MpA', 'futuro nazionale': 'FN' };
 
 export function Termometri({ liste, scala }) {
@@ -120,17 +123,18 @@ export function Termometri({ liste, scala }) {
       <div className="tc-scala" aria-hidden="true">{tacche.map((t) => <span key={t} style={{ bottom: h(t) }}>{t}%</span>)}</div>
       <ul>
         {liste.map((l) =>
-        <li key={l.nome} style={{ '--c': luce(l.colore) }} aria-label={`${l.nome}: stima ${pct(l.stima)}, forbice ${num(l.min)}–${num(l.max)}%`}>
+        <li key={l.nome} style={{ '--c': COLORI[l.nome.toLowerCase()] || luce(l.colore) }} aria-label={`${l.nome}: stima ${pct(l.stima)}, forbice ${num(l.min)}–${num(l.max)}%`}>
             <b className="tc-val">{num(l.stima)}</b>
             <span className="tc-tubo">
               <i className="tc-banda" style={{ bottom: h(l.min), height: h(l.max - l.min) }} />
               <i className="tc-mercurio" style={{ height: pronto ? h(l.stima) : 0 }} />
             </span>
             <span className="tc-bulbo">{l.logo ? <img src={l.logo} alt="" /> : null}</span>
-            <span className="tc-sigla">{SIGLE[l.nome.toLowerCase()] || l.nome}</span>
+            <span className="tc-sigla"><span>{SIGLE[l.nome.toLowerCase()] || l.nome}</span><em>{l.nome}</em></span>
             <small>{num(l.min)}–{num(l.max)}</small>
           </li>
         )}
       </ul>
+      <p className="tc-nomi">{liste.filter((l) => SIGLE[l.nome.toLowerCase()]).map((l) => `${SIGLE[l.nome.toLowerCase()]} ${l.nome}`).join(' · ')}</p>
     </div>);
 }
