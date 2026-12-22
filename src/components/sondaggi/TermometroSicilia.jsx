@@ -247,20 +247,22 @@ export default function TermometroSicilia() {
 
           {(d.eventi || []).length > 0 &&
           <div className="sondaggi-card t-o8">
-              <h2>{senzaNotizie ? 'Cosa è successo' : 'Cosa ha mosso i numeri'}</h2>
-              <div className="card-meta">{senzaNotizie ? 'I fatti politici più importanti. Non cambiano la stima.' : 'Gli eventi che pesano ancora e il loro effetto, in punti'}</div>
+              <h2>{senzaNotizie ? 'Cosa può cambiare la corsa' : 'Cosa ha mosso i numeri'}</h2>
+              <div className="card-meta">{senzaNotizie ? 'I fatti da tenere d\'occhio e perché contano. La stima però cambia solo con sondaggi nuovi e voti veri.' : 'Gli eventi che pesano ancora e il loro effetto, in punti'}</div>
               <div className="termo-eventi">
                 {d.eventi.map((e) =>
               <div key={e.titolo} className="termo-evento">
                     <span className="termo-evento-data">{e.data}</span>
                     <b>{e.titolo}</b>
-                    <div className="termo-chips">
-                      {(senzaNotizie ? [] : e.effetti || []).map((f) =>
+                    {e.perche && <p><strong>Perché conta.</strong> {e.perche}</p>}
+                    {/^https:\/\//.test(e.link || '') && <a href={e.link} target="_blank" rel="noopener noreferrer">Leggi su {e.fonte || 'la fonte'}</a>}
+                    {!senzaNotizie && <div className="termo-chips">
+                      {(e.effetti || []).map((f) =>
                   <span key={f.lista} className={f.valore > 0 ? 'piu' : f.valore < 0 ? 'meno' : ''}>
                           {f.lista} {f.valore > 0 ? '+' : f.valore < 0 ? '−' : ''}{num(Math.abs(f.valore).toFixed(1))}
                         </span>
                   )}
-                    </div>
+                    </div>}
                   </div>
               )}
               </div>
