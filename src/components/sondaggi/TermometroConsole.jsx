@@ -69,7 +69,7 @@ export function Indicatore({ sinistra, destra, margine, verdetto }) {
         <text className="tc-t3" x="34" y="188" textAnchor="middle">+{FONDO}</text>
         <text className="tc-t3" x="306" y="188" textAnchor="middle">+{FONDO}</text>
       </svg>
-      <p className="tc-spiega">Dentro l'arco chiaro la distanza è più piccola del margine di errore: nessuno è davvero avanti.</p>
+      <p className="tc-spiega">Finché la lancetta resta sotto l'arco in alto, la distanza è più piccola del margine di errore: nessuno è davvero avanti.</p>
       <div className="tc-sfida">
         {[sinistra, destra].map((c) =>
         <div key={c.nome} className="tc-col" style={c.tinte}>
