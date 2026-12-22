@@ -1,12 +1,13 @@
 import { useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Loader2, Info, ArrowRight, ArrowUpRight, ArrowDownRight, ChevronDown } from 'lucide-react';
+import { Loader2, Info, ChevronDown } from 'lucide-react';
 import { format } from 'date-fns';
 import { it } from 'date-fns/locale';
 import { supabase } from '@/lib/supabaseClient';
 import { sb44 } from '@/api/supabaseEntities';
 import { useAuth } from '@/lib/AuthContext';
 import { CercaComune, ConfermaComunali } from '@/components/sondaggi/TermometroComuni';
+import { Andamento, Indicatore, Termometri, luce } from '@/components/sondaggi/TermometroConsole';
 
 // Termometro Sicilia: stima settimanale di GD Madonie News (NON un sondaggio).
 // I numeri stanno nella tabella `termometro_stime`, una riga per settimana.
@@ -18,12 +19,6 @@ const pct = (n) => `${num(n)}%`;
 const forbice = (a, b) => (a === b ? pct(a) : `${num(a)}–${num(b)}%`);
 const chiave = (nome) => (nome || '').split(/\r?\n/)[0].trim().toLowerCase();
 
-const TendenzaIcona = ({ t }) => {
-  if (t === 'su') return <ArrowUpRight size={14} aria-hidden="true" />;
-  if (t === 'giu') return <ArrowDownRight size={14} aria-hidden="true" />;
-  return <ArrowRight size={14} aria-hidden="true" />;
-};
-
 const semplice = (t) => (t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z]/g, '');
 
 // Riquadro chiuso: resta a disposizione di chi vuole approfondire.
@@ -32,6 +27,9 @@ const Approfondisci = ({ titolo, sotto, children, className = '' }) =>
     <summary><span><b>{titolo}</b><small>{sotto}</small></span><ChevronDown size={20} aria-hidden="true" /></summary>
     <div className="termo-apri-corpo">{children}</div>
   </details>;
+
+// La scheda e' sempre notturna, anche col tema chiaro: usa le stesse regole del tema scuro.
+const Notte = ({ children }) => <div className="tc-notte dark"><div className="rd"><div className="wrap-wide termo">{children}</div></div></div>;
 
 export default function TermometroSicilia() {
   const { user } = useAuth();
@@ -88,26 +86,24 @@ export default function TermometroSicilia() {
   };
 
   if (isLoading) {
-    return <div style={{ display: 'flex', justifyContent: 'center', padding: '48px 0' }}><Loader2 className="w-6 h-6 animate-spin" style={{ opacity: .5 }} /></div>;
+    return <Notte><div style={{ display: 'flex', justifyContent: 'center', padding: '120px 0' }}><Loader2 className="w-6 h-6 animate-spin" style={{ opacity: .5 }} /></div></Notte>;
   }
   if (!stima) {
-    return <p style={{ textAlign: 'center', padding: '32px 0', opacity: .6 }}>La prima stima del Termometro Sicilia è in preparazione.</p>;
+    return <Notte><p style={{ textAlign: 'center', padding: '80px 0', opacity: .7 }}>La prima stima del Termometro Sicilia è in preparazione.</p></Notte>;
   }
 
-  // Come nelle tessere delle coalizioni: il blu notte del centrodestra non si legge sulle schede, si usa l'accento.
-  const leggibile = (c) => c === '#0F2A5C' || c === '#0F1B3A' ? '#2F5BD8' : c;
-  const coalizioni = (d.coalizioni || []).map((c) => ({ ...c, colore: leggibile(c.colore) }));
+  const coalizioni = (d.coalizioni || []).map((c) => ({ ...c, luce: luce(c.colore) }));
   const principali = coalizioni.filter((c) => c.principale);
   const altre = coalizioni.filter((c) => !c.principale);
-  // Nella barra: prima coalizione a sinistra, seconda a destra, le altre in mezzo.
-  const barra = principali.length === 2 ? [principali[0], ...altre, principali[1]] : coalizioni;
+  // Il centrodestra sta a destra, il campo largo a sinistra, le altre in mezzo.
+  const destra = principali.find((c) => /destra/i.test(c.nome)) || principali[1];
+  const sinistra = principali.find((c) => c !== destra);
+  const barra = destra && sinistra ? [sinistra, ...altre, destra] : coalizioni;
   const liste = (d.liste || []).map((l) => {
     const s = stile.get(chiave(l.nome)) || {};
     return { ...l, colore: s.colore || l.colore || 'var(--acc)', logo: s.logo || null };
   });
   const scala = Math.max(20, Math.ceil(Math.max(0, ...liste.map((l) => l.max || l.stima || 0)) / 5) * 5);
-  const tacche = [0, 1, 2, 3, 4].map((i) => scala / 4 * i);
-  const pos = (v) => `${Math.min(100, Math.max(0, v / scala * 100))}%`;
   const scenario = d.scenario;
   const attenzione = d.attenzione || [];
   const attMax = Math.max(1, ...attenzione.map((a) => a.ora));
@@ -121,24 +117,21 @@ export default function TermometroSicilia() {
     const distanza = Math.round((a.valore - b.valore) * 10) / 10;
     const margine = Math.max(a.forbice, b.forbice);
     verdetto = distanza <= margine ?
-    { testa: 'Testa a testa.', testo: `La distanza tra le due coalizioni (${num(distanza)} ${distanza === 1 ? 'punto' : 'punti'}) è più piccola del margine di errore (circa ${num(margine)}): oggi nessuno è davvero avanti.` } :
-    { testa: `${a.nome} avanti.`, testo: `Il vantaggio (${num(distanza)} punti) supera il margine di errore (circa ${num(margine)}).` };
+    { margine, testa: 'Testa a testa.', testo: `La distanza tra le due coalizioni (${num(distanza)} ${distanza === 1 ? 'punto' : 'punti'}) è più piccola del margine di errore (circa ${num(margine)}): oggi nessuno è davvero avanti.` } :
+    { margine, testa: `${a.nome} avanti.`, testo: `Il vantaggio (${num(distanza)} punti) supera il margine di errore (circa ${num(margine)}).` };
   }
 
   // Andamento delle due coalizioni principali. Quando cambia il metodo la linea si interrompe:
   // le stime prima e dopo non si possono confrontare tra loro.
   const settimane = storia.filter((r) => principali.every((c) => (r.dati?.coalizioni || []).some((x) => x.nome === c.nome)));
   const valoreDi = (r, nome) => r.dati.coalizioni.find((x) => x.nome === nome).valore;
-  const andamento = principali.map((c) => ({ nome: c.nome, colore: c.colore, punti: settimane.map((r) => valoreDi(r, c.nome)) }));
+  const andamento = principali.map((c) => ({ nome: c.nome, colore: c.luce, punti: settimane.map((r) => valoreDi(r, c.nome)) }));
   const tratti = settimane.reduce((t, r, k) => {
     if (k === 0 || r.dati.metodo !== settimane[k - 1].dati.metodo) t.push([k, k]); else t[t.length - 1][1] = k;
     return t;
   }, []);
   const tuttiPunti = andamento.flatMap((a) => a.punti);
   const yMin = Math.floor((Math.min(...tuttiPunti, 100) - 1) / 5) * 5, yMax = Math.ceil((Math.max(...tuttiPunti, 0) + 1) / 5) * 5;
-  const px = (k) => 34 + k * (222 / Math.max(1, settimane.length - 1));
-  const py = (v) => 14 + (yMax - v) / Math.max(1, yMax - yMin) * 82;
-  const griglia = []; for (let v = yMin; v <= yMax; v += 5) griglia.push(v);
 
   // Cosa e' cambiato rispetto alla settimana prima.
   const prima = storia[storia.length - 1]?.id === stima.id ? storia[storia.length - 2] : storia[storia.length - 1];
@@ -173,7 +166,7 @@ export default function TermometroSicilia() {
   const primaStima = storia[0]?.settimana || stima.settimana;
 
   return (
-    <div className="termo">
+    <Notte>
       {isAdmin &&
       <div className={`termo-admin ${bozza ? 'bozza' : ''}`}>
           <span>
@@ -186,63 +179,54 @@ export default function TermometroSicilia() {
           {errore && <span className="termo-errore">{errore}</span>}
         </div>}
 
+      <section className="tc-console">
+        <header>
+          <div>
+            <h2>Termometro Sicilia</h2>
+            <p>Regionali 2027 · settimana del {settimana}</p>
+          </div>
+          <span className="tc-badge"><Info size={14} aria-hidden="true" /> Stima, non sondaggio</span>
+        </header>
+        <div className="tc-due">
+          <div>
+            {verdetto && destra && sinistra && <Indicatore sinistra={sinistra} destra={destra} margine={verdetto.margine} verdetto={verdetto} />}
+          </div>
+          <div>
+            <div className="tc-barra" role="img" aria-label={coalizioni.map((c) => `${c.nome} ${pct(c.valore)}`).join(', ')}>
+              {barra.map((c) => <span key={c.nome} style={{ width: `${c.valore}%`, '--c': c.luce }} />)}
+            </div>
+            <div className="tc-altre">
+              {altre.map((c) => <div key={c.nome} style={{ '--c': c.luce }}><span>{c.nome}</span><b>{pct(c.valore)}</b></div>)}
+            </div>
+            <h3>Andamento</h3>
+            {settimane.length >= 2 ?
+            <>
+                <Andamento serie={andamento} date={settimane.map((r) => giorno(r.settimana, 'd MMM'))} tratti={tratti} yMin={yMin} yMax={yMax} />
+                {settimanale && <p className="tc-frase">{settimanale}</p>}
+                {tratti.length > 1 && <p className="termo-piccolo">Dal {giorno(settimane[tratti[tratti.length - 1][0]].settimana, 'd MMMM')} il calcolo è cambiato. Il salto dipende soprattutto da questo, non dagli elettori.</p>}
+              </> :
+            <p className="tc-frase">È la prima stima: l'andamento comparirà dal prossimo aggiornamento.</p>}
+          </div>
+        </div>
+      </section>
+
+      <section className="tc-console">
+        <header>
+          <div>
+            <h2>Le liste</h2>
+            <p>La parte piena è la stima. La fascia chiara è la forbice: il voto vero può stare ovunque lì dentro.</p>
+          </div>
+        </header>
+        <Termometri liste={liste} scala={scala} />
+            {(d.minori || []).length > 0 &&
+            <div className="termo-minori">
+                <b>Liste minori</b>
+                {d.minori.map((m) => <span key={m.nome}>{m.nome} <b>{pct(m.stima)}</b></span>)}
+              </div>}
+      </section>
+
       <div className="sond-grid termo-grid">
         <div>
-          <div className="sondaggi-card t-o1">
-            <div className="termo-testata">
-              <span className="termo-badge"><Info size={14} aria-hidden="true" /> Stima · non è un sondaggio</span>
-              <span className="termo-data">Settimana del {settimana}</span>
-            </div>
-            <h2>Le coalizioni oggi</h2>
-            <div className="card-meta">Regionali Sicilia 2027 · stima GD Madonie News</div>
-            {principali.length > 0 &&
-            <div className="termo-big">
-                {principali.map((c) =>
-              <div key={c.nome}>
-                    <span className="termo-big-pct">{pct(c.valore)}</span>
-                    <span className="termo-big-nome"><i style={{ background: c.colore }} />{c.nome}</span>
-                    {c.nota && <span className="termo-big-nota">{c.nota}</span>}
-                    {c.min != null && c.max != null && <span className="termo-big-forbice">tra {num(c.min)} e {pct(c.max)}</span>}
-                  </div>
-              )}
-              </div>}
-            <div className="termo-stack" role="img" aria-label={coalizioni.map((c) => `${c.nome} ${pct(c.valore)}`).join(', ')}>
-              {barra.map((c) => <span key={c.nome} style={{ width: `${c.valore}%`, background: c.colore }} />)}
-            </div>
-            <div className="termo-legenda">
-              {altre.map((c) => <div key={c.nome}><i style={{ background: c.colore }} /><span>{c.nome}</span><b>{pct(c.valore)}</b></div>)}
-            </div>
-            {verdetto && <p className="termo-verdetto"><b>{verdetto.testa}</b> {verdetto.testo}</p>}
-            {settimanale && <p className="termo-settimana">{settimanale}</p>}
-            <div className="termo-andamento">
-              <b>Andamento</b>
-              {settimane.length >= 2 ?
-              <>
-                  <svg viewBox="0 0 300 116" role="img" aria-label={andamento.map((a) => `${a.nome}: oggi ${pct(a.punti[a.punti.length - 1])}`).join('; ') + (tratti.length > 1 ? '. La linea si interrompe dove è cambiato il metodo.' : '')}>
-                    {griglia.map((v) => <g key={v} className="termo-griglia"><line x1="30" x2="262" y1={py(v)} y2={py(v)} /><text x="24" y={py(v) + 3} textAnchor="end">{v}%</text></g>)}
-                    {tratti.slice(1).map(([k]) => <line key={k} className="termo-cambio" x1={(px(k) + px(k - 1)) / 2} x2={(px(k) + px(k - 1)) / 2} y1="6" y2="100" />)}
-                    {andamento.map((a) =>
-                  <g key={a.nome}>
-                        {tratti.map(([da, fino], t) => {
-                      const vecchio = t < tratti.length - 1;
-                      const punti = a.punti.slice(da, fino + 1);
-                      return (
-                        <g key={da} opacity={vecchio ? .35 : 1}>
-                              <polyline fill="none" stroke={a.colore} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" points={punti.map((v, k) => `${px(da + k)},${py(v)}`).join(' ')} />
-                              {punti.map((v, k) => <circle key={k} cx={px(da + k)} cy={py(v)} r="2.8" fill={a.colore} />)}
-                            </g>);
-                    })}
-                        <text className="termo-ora" x="264" y={py(a.punti[a.punti.length - 1]) + 4} fill={a.colore}>{pct(a.punti[a.punti.length - 1])}</text>
-                      </g>
-                  )}
-                  </svg>
-                  <div className="termo-andamento-piede"><span>{giorno(settimane[0].settimana, 'd MMM')}</span><span>{giorno(settimane[settimane.length - 1].settimana, 'd MMM')}</span></div>
-                  {tratti.length > 1 && <p className="termo-piccolo">Dal {giorno(settimane[tratti[tratti.length - 1][0]].settimana, 'd MMMM')} (linea tratteggiata) il calcolo è stato corretto. Il salto tra prima e dopo dipende soprattutto da questo, non dagli elettori.</p>}
-                </> :
-              <span>È la prima stima: l'andamento settimana per settimana comparirà dal prossimo aggiornamento.</span>}
-            </div>
-          </div>
-
           <CercaComune className="t-o4" />
           {scenario &&
           <div className="sondaggi-card termo-scenario t-o6">
@@ -289,34 +273,6 @@ export default function TermometroSicilia() {
         </div>
 
         <div>
-          <div className="sondaggi-card t-o2">
-            <h2>Le liste</h2>
-            <div className="card-meta">Il pallino è la stima. La fascia colorata è la forbice: il valore vero può stare ovunque lì dentro.</div>
-            <div className="termo-asse" aria-hidden="true">{tacche.map((t, i) => <span key={t}>{num(t)}{i === tacche.length - 1 ? '%' : ''}</span>)}</div>
-            {liste.map((l) =>
-            <div className="termo-lista" key={l.nome}>
-                <div className="poll-row">
-                  {l.logo ? <img src={l.logo} alt="" style={{ width: 26, height: 26, borderRadius: '50%', objectFit: 'cover' }} /> : <span className="poll-dot" style={{ background: l.colore }} />}
-                  <span className="poll-party">{l.nome}</span>
-                  <span className="poll-pct">{pct(l.stima)}</span>
-                </div>
-                <div className="termo-range" role="img" aria-label={`${l.nome}: stima ${pct(l.stima)}, forbice ${forbice(l.min, l.max)}`}>
-                  <span className="termo-band" style={{ left: pos(l.min), width: `calc(${pos(l.max)} - ${pos(l.min)})`, background: l.colore }} />
-                  <span className="termo-dot" style={{ left: pos(l.stima), background: l.colore }} />
-                </div>
-                <div className="termo-lista-piede">
-                  <span>Forbice {forbice(l.min, l.max)}</span>
-                  {l.tendenza !== 'stabile' && <span className="termo-tendenza"><TendenzaIcona t={l.tendenza} />{l.tendenza_testo}</span>}
-                </div>
-              </div>
-            )}
-            {(d.minori || []).length > 0 &&
-            <div className="termo-minori">
-                <b>Liste minori</b>
-                {d.minori.map((m) => <span key={m.nome}>{m.nome} <b>{pct(m.stima)}</b></span>)}
-              </div>}
-          </div>
-
           {Array.isArray(pagella) &&
           <div className="sondaggi-card t-o3">
               <h2>La pagella</h2>
@@ -394,6 +350,6 @@ export default function TermometroSicilia() {
       </div>
 
       <p className="termo-nota">Stima a cura di GD Madonie News. Non è un sondaggio e non ha valore statistico: nessuno è stato intervistato.</p>
-    </div>);
+    </Notte>);
 
 }
