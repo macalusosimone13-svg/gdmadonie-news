@@ -89,22 +89,22 @@ export default function HomeIdea4() {
             </div>}
         </div>
 
-        <div className="wrap hf-sezione">
+        <div className="hf-fascia azzurra"><div className="wrap">
           <Testa titolo="Dalle Madonie" />
           <div className="hf-paesi">
             {unaPerPaese(paesi.data?.notizie).map((n) =>
             <Link key={n.id} to={linkNotizia(n.comune_slug, n)}><b>{n.paese}</b><h3>{senzaPaese(n)}</h3></Link>)}
           </div>
           <Link to="/paesi" className="hf-tutti">Cerca il tuo paese →</Link>
-        </div>
+        </div></div>
 
         <BloccoFoto titolo="Sicilia" to="/rassegna-stampa/regionale" posts={post?.sicilia || []} siteContent={siteContent} />
 
-        <div className="wrap hf-sezione hf-regione"><PoliticaInBreve /></div>
+        <div className="hf-fascia calda hf-regione"><div className="wrap"><PoliticaInBreve /></div></div>
 
         <BloccoFoto titolo="Italia" to="/rassegna-stampa/nazionale" posts={post?.italia || []} siteContent={siteContent} />
 
-        <div className="wrap hf-sezione hf-seguici"><Newsletter /><FollowStats /></div>
+        <div className="hf-fascia azzurra ultima"><div className="wrap hf-seguici"><Newsletter /><FollowStats /></div></div>
 
         <section className="cta-final" id="partecipa">
           <h2>PARTECIPA</h2>
