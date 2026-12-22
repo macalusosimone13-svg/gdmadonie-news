@@ -389,6 +389,19 @@
   .termo-voto { padding:6px 0; }
   .termo-voto .termo-range { margin:7px 0 4px; height:10px; }
   .termo-band.pieno, .dark .rd .termo-band.pieno { opacity:1; }
+  /* Mappina nella scheda del comune: segnaposto col colore dello schieramento primo alle Regionali */
+  .termo-mappina{container-type:inline-size;margin:6px 0 14px;padding:16px;border-radius:20px;background:var(--tint)}
+  .termo-mappina .dentro{display:grid;gap:12px;align-items:center}
+  @container (min-width:430px){.termo-mappina .dentro{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:20px}}
+  .termo-esito b{display:block;font-family:'Rubik',sans-serif;font-weight:900;font-size:1.3rem;line-height:1.12}
+  .termo-esito span{display:block;margin-top:5px;font-size:14px;line-height:1.4;opacity:.8}
+  .termo-mappina svg{display:block;width:100%;height:auto;overflow:visible}
+  .termo-mappina .isola{fill:rgba(127,140,175,.42)}
+  .termo-mappina .segno{stroke:var(--tint);stroke-width:9;paint-order:stroke;stroke-linejoin:round}
+  .termo-mappina text{font-family:'Figtree',sans-serif;font-weight:800;fill:var(--testo);stroke:var(--tint);stroke-width:12;paint-order:stroke;stroke-linejoin:round}
+  .termo-somma{display:flex;gap:3px;height:16px;margin:14px 0 10px}.termo-somma i{border-radius:4px;min-width:3px}
+  .termo-somma i:first-child{border-radius:999px 4px 4px 999px}.termo-somma i:last-child{border-radius:4px 999px 999px 4px}
+  .termo-quote{display:grid;gap:5px;font-size:14px}.termo-quote div{display:flex;align-items:center;gap:8px}.termo-quote i{width:11px;height:11px;border-radius:50%;flex:none}.termo-quote span{flex:1}
   /* Termometro, versione console. Le variabili --tc-* cambiano col tema: qui il chiaro, in fondo a redesign-dark.css lo scuro */
   .tc-sfondo { --tc-t:#0A1128; --tc-inv:#fff; --tc-s:#4C587A; --tc-bordo:rgba(47,91,216,.2); --tc-card:linear-gradient(180deg,#fff,#F7F9FF); --tc-velo:rgba(47,91,216,.07); --tc-velo2:rgba(47,91,216,.16); --tc-zona:#0A1128; --tc-luce:drop-shadow(0 2px 4px rgba(10,17,40,.28)); --tc-punta:55%; --tc-alone:7px; --tc-avviso:#8A4B00;
     margin:-26px calc(50% - 50vw) -100px; padding-block:34px 90px; background:#E9EFFC radial-gradient(90% 520px at 50% 0,#FFFFFF 0,rgba(255,255,255,0) 100%) no-repeat; }

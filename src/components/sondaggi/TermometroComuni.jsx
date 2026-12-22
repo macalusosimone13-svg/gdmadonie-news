@@ -4,6 +4,7 @@ import { Search, ChevronDown } from 'lucide-react';
 import { format } from 'date-fns';
 import { it } from 'date-fns/locale';
 import { supabase } from '@/lib/supabaseClient';
+import MappinaComune from '@/components/sondaggi/MappinaComune';
 
 // Due riquadri del Termometro costruiti sui risultati ufficiali della Regione Siciliana
 // (tabelle elez_*, aggiornate da sole): la ricerca per comune e il confronto con le Comunali.
@@ -99,6 +100,7 @@ export function CercaComune({ className = '' }) {
             <div className="termo-blocco">
               <h4>Come ha votato per la Regione</h4>
               <p className="termo-quando">Elezioni Regionali del 25 settembre 2022 · {migliaia(scheda.voti)} voti ai partiti</p>
+              <MappinaComune scheda={scheda} />
               <p className="termo-piccolo termo-avviso">È un'altra elezione: qui si votavano i partiti per la Regione, non il sindaco.</p>
               {partiti.map((r) =>
             <div className="termo-voto" key={r.nome}>
