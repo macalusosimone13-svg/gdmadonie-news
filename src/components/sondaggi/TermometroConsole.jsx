@@ -94,7 +94,7 @@ export function Andamento({ punti, sinistra, destra }) {
   const daMs = ms(fine.giorno) - 365 * 864e5;
   const visti = tutto ? punti : punti.filter((p) => ms(p.giorno) >= daMs);
   const voti = visti.filter((p) => p.tipo === 'voto'), stime = visti.filter((p) => p.tipo === 'stima');
-  const L = 340, sx = 36, dx = 48, su = 14, H = 214, giu = 28;
+  const L = 340, sx = 36, dx = 48, su = 14, H = 226, giu = 42;
   const t0 = ms(visti[0].giorno), t1 = ms(fine.giorno);
   const px = (g) => sx + (ms(g) - t0) / Math.max(1, t1 - t0) * (L - sx - dx);
   const valori = visti.flatMap((p) => [p.sinistra, p.destra]);
@@ -128,8 +128,12 @@ export function Andamento({ punti, sinistra, destra }) {
             <text className="tc-ora tc-pieno" x={L - dx + 11} y={y[i] + 5}>{num(fine[k])}</text>
           </g>
         )}
-        {(tutto ? voti : [visti[0]]).map((p, i) => <text key={p.giorno} className="tc-data" x={px(p.giorno)} y={H - 7} textAnchor={i === 0 ? 'start' : 'middle'}>{p.etichetta || mese(p.giorno)}</text>)}
-        <text className="tc-data" x={px(fine.giorno)} y={H - 7} textAnchor="end">oggi</text>
+        {(tutto && voti.length > 0 ? voti : [visti[0]]).map((p, i) => {
+          const [nome, anno] = (p.etichetta || mese(p.giorno)).split(' ');
+          const x = i === 0 ? sx : px(p.giorno), dove = i === 0 ? 'start' : 'middle';
+          return <text key={p.giorno} className="tc-data" textAnchor={dove}><tspan x={x} y={H - 22}>{nome}</tspan><tspan x={x} y={H - 7}>{anno}</tspan></text>;
+        })}
+        <text className="tc-data" x={px(fine.giorno)} y={H - 22} textAnchor="end">oggi</text>
       </svg>
       <p className="termo-piccolo">
         {tutto && voti.length > 0 && <>I cerchi vuoti sono il voto vero. Il tratteggio copre il periodo senza sondaggi siciliani. Nel 2022 Pd, M5S e sinistra correvano divisi: qui sono sommati. </>}
