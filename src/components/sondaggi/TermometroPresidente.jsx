@@ -39,7 +39,7 @@ export default function TermometroPresidente({ className = '' }) {
       <>
           <div className="termo-fonti"><b>I candidati non sono ancora ufficiali.</b> Stimiamo gli schieramenti, non le singole persone, in tre situazioni possibili.</div>
           {scenari.map((s) =>
-        <section className="termo-pres" key={s.id}>
+        <div className="termo-pres" key={s.id}>
               <h3>{TESTI[s.id].titolo}</h3>
               <b className="termo-pres-esito">{verdetto(s.righe)}</b>
               {s.righe.map((r) =>
@@ -49,7 +49,7 @@ export default function TermometroPresidente({ className = '' }) {
                 </div>
           )}
               <p>{TESTI[s.id].nota}</p>
-            </section>
+            </div>
         )}
         </>}
       <div className="termo-piccolo">Come la calcoliamo: partiamo dalla stima delle liste e la correggiamo con il voto vero del 2017 e del 2022. Il centrodestra prese meno delle sue liste (Schifani 42,1% contro 49,9%), i leader con una lista propria di più (De Luca 24% contro 18,1%). Sono solo due elezioni: è una stima molto incerta. I sondaggi sui singoli nomi sono in «Candidati Sicilia».</div>
