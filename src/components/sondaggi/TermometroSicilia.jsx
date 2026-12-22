@@ -7,6 +7,7 @@ import { supabase } from '@/lib/supabaseClient';
 import { sb44 } from '@/api/supabaseEntities';
 import { useAuth } from '@/lib/AuthContext';
 import { CercaComune, ConfermaComunali } from '@/components/sondaggi/TermometroComuni';
+import TermometroPresidente from '@/components/sondaggi/TermometroPresidente';
 import { Andamento, Indicatore, Termometri, tinte } from '@/components/sondaggi/TermometroConsole';
 
 // Termometro Sicilia: stima settimanale di GD Madonie News (NON un sondaggio).
@@ -238,12 +239,7 @@ export default function TermometroSicilia() {
               {scenario.nota && <p>{scenario.nota}</p>}
             </div>}
 
-          <div className="sondaggi-card t-o7">
-            <h2>La corsa per il presidente</h2>
-            <div className="card-meta">Chi vince davvero le Regionali</div>
-            <p className="termo-testo">{d.presidente?.testo || 'Vince il candidato presidente più votato, non la coalizione di liste più forte. Nel 2022 Schifani prese il 42,1% contro il 50% delle sue liste, De Luca il 24% contro il 18%.'}</p>
-            <div className="termo-fonti">{d.presidente?.stato || 'I candidati non sono ancora ufficiali. Quando lo saranno, qui comparirà la stima per il presidente. Intanto i sondaggi sui nomi sono in «Candidati Sicilia».'}</div>
-          </div>
+          <TermometroPresidente className="t-o7" />
 
           {(d.eventi || []).length > 0 &&
           <div className="sondaggi-card t-o8">
