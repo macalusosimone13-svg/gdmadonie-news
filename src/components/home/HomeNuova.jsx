@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/lib/supabaseClient';
+import SagomaSicilia from '@/components/home/SagomaSicilia';
 import { fmtData, linkLegge, titoloLegge } from '@/lib/ars';
 
 const num = (n) => String(n).replace('.', ',');
@@ -48,9 +49,7 @@ export function PoliticaInBreve() {
   const pari = a && b && a.valore - b.valore <= Math.max(a.forbice || 0, b.forbice || 0);
   return (
     <div>
-      <div className="section-head-row">
-        <div><span className="section-kicker">La Sicilia che decide</span><h2 className="section-title">Regione in breve</h2></div>
-      </div>
+      <div className="hf-regione-testa"><h2>Regione<br />in breve</h2><SagomaSicilia /></div>
       <div className="hn-due">
         {a && b &&
         <Link to="/sondaggi?scheda=termometro" className="hn-box">
