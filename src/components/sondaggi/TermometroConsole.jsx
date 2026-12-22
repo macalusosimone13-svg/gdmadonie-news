@@ -94,7 +94,7 @@ export function Andamento({ punti, sinistra, destra }) {
   const daMs = ms(fine.giorno) - 365 * 864e5;
   const visti = tutto ? punti : punti.filter((p) => ms(p.giorno) >= daMs);
   const voti = visti.filter((p) => p.tipo === 'voto'), stime = visti.filter((p) => p.tipo === 'stima');
-  const L = 340, sx = 36, dx = 48, su = 14, H = 226, giu = 42;
+  const L = 340, sx = 36, dx = 56, su = 14, H = 226, giu = 42;
   const t0 = ms(visti[0].giorno), t1 = ms(fine.giorno);
   const px = (g) => sx + (ms(g) - t0) / Math.max(1, t1 - t0) * (L - sx - dx);
   const valori = visti.flatMap((p) => [p.sinistra, p.destra]);
@@ -137,7 +137,7 @@ export function Andamento({ punti, sinistra, destra }) {
       </svg>
       <p className="termo-piccolo">
         {tutto && voti.length > 0 && <>I cerchi vuoti sono il voto vero. Il tratteggio copre il periodo senza sondaggi siciliani. Nel 2022 Pd, M5S e sinistra correvano divisi: qui sono sommati. </>}
-        Tutta la linea è calcolata con lo stesso metodo.
+        Le stime sono calcolate tutte con lo stesso metodo.
       </p>
     </>);
 }
