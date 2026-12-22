@@ -8,7 +8,7 @@ import { supabase } from '@/lib/supabaseClient';
 const num = (n) => String(n).replace('.', ',');
 const COLORE = { cdx: '#2F5BD8', csx: '#D7263D', deluca: '#2E8B57', lavardera: '#E08A00', altri: '#8A91A6' };
 const TESTI = {
-  1: { titolo: 'Campo largo unito, De Luca da solo', nota: 'È la situazione se tutti trovano un candidato comune.' },
+  1: { titolo: 'Campo largo unito, De Luca da solo', nota: 'Vale se il campo largo trova un candidato comune, La Vardera compreso.' },
   2: { titolo: 'La Vardera corre da solo', nota: 'Il campo largo si divide e ha un altro candidato, per esempio Cracolici.' },
   3: { titolo: 'De Luca con il centrodestra', nota: 'Ipotesi: circa tre elettori di De Luca su quattro lo seguono.' }
 };
