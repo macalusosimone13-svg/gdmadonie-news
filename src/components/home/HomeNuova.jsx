@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { format, isToday, isYesterday } from 'date-fns';
 import { it } from 'date-fns/locale';
 import { supabase } from '@/lib/supabaseClient';
-import { linkNotizia } from '@/lib/paesi';
+import { linkNotizia } from '@/lib/paesiLink';
 import { fmtData, linkLegge, titoloLegge } from '@/lib/ars';
 import { fmtDate, metaSource, postLink } from '@/components/redesign/Cards';
 
