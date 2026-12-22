@@ -6,7 +6,7 @@ const num = (n) => String(n).replace('.', ',');
 const pct = (n) => `${num(n)}%`;
 
 // I colori dei partiti sono pensati per il fondo bianco: sul fondo notte si schiariscono quanto basta.
-export const luce = (hex) => {
+const luce = (hex) => {
   const m = /^#?([0-9a-f]{6})$/i.exec(hex || '');
   if (!m) return '#8FB0FF';
   const [r, g, b] = [0, 2, 4].map((i) => parseInt(m[1].slice(i, i + 2), 16) / 255);
@@ -16,6 +16,13 @@ export const luce = (hex) => {
   const s = d ? d / (1 - Math.abs(2 * l - 1)) : 0;
   return `hsl(${Math.round(h * 60)} ${Math.round(Math.min(s, 0.92) * 100)}% ${Math.round(Math.max(l, 0.62) * 100)}%)`;
 };
+
+// Due tinte per ogni colore: una per il tema chiaro e una per quello scuro. Sceglie il CSS (.tc-col).
+// Forza Italia ha una tinta sua: schiarita diventerebbe uguale a Fratelli d'Italia.
+export const tinte = (colore, nome = '') => ({
+  '--cl': colore === '#0F2A5C' || colore === '#0F1B3A' ? '#2F5BD8' : colore || '#2F5BD8',
+  '--cd': nome.toLowerCase() === 'forza italia' ? '#5FD0FF' : luce(colore)
+});
 
 // Parte dallo zero e raggiunge il valore quando la pagina è pronta.
 const usePronto = () => {
@@ -49,7 +56,7 @@ export function Indicatore({ sinistra, destra, margine, verdetto }) {
         {tacche.map((t) => {
           const c = t + 0.5;
           const accesa = distanza >= 0 ? c > 0 && c < distanza : c < 0 && c > distanza;
-          return <path key={t} d={arco(t + 0.14, t + 0.86, 136)} fill="none" strokeWidth="20" stroke={c < 0 ? sinistra.luce : destra.luce} opacity={accesa ? 1 : Math.abs(c) <= margine ? 0.42 : 0.16} />;
+          return <path key={t} className="tc-col tc-tratto" style={c < 0 ? sinistra.tinte : destra.tinte} d={arco(t + 0.14, t + 0.86, 136)} strokeWidth="20" opacity={accesa ? 1 : Math.abs(c) <= margine ? 0.42 : 0.16} />;
         })}
         <path className="tc-filo" d={arco(-FONDO, FONDO, 118)} />
         <g className="tc-lancetta" style={{ transform: `rotate(${pronto ? gradi : 0}deg)`, transformOrigin: `${CX}px ${CY}px` }}>
@@ -65,7 +72,7 @@ export function Indicatore({ sinistra, destra, margine, verdetto }) {
       <p className="tc-spiega">Dentro l'arco chiaro la distanza è più piccola del margine di errore: nessuno è davvero avanti.</p>
       <div className="tc-sfida">
         {[sinistra, destra].map((c) =>
-        <div key={c.nome} style={{ '--c': c.luce }}>
+        <div key={c.nome} className="tc-col" style={c.tinte}>
             <span className="tc-num">{num(c.valore)}<i>%</i></span>
             <b>{c.nome}</b>
             {c.nota && <small>{c.nota}</small>}
@@ -94,15 +101,15 @@ export function Andamento({ serie, date, tratti, yMin, yMax }) {
       {griglia.map((v) => <g key={v} className="tc-riga"><line x1={sx} x2={L - dx + 6} y1={py(v)} y2={py(v)} /><text x={sx - 8} y={py(v) + 4} textAnchor="end">{v}%</text></g>)}
       {taglio && <><rect className="tc-prima" x={sx} y={su - 8} width={taglio - sx} height={H - su - giu + 8} /><line className="tc-taglio" x1={taglio} x2={taglio} y1={su - 8} y2={H - giu} /></>}
       {serie.map((s, i) =>
-      <g key={s.nome}>
+      <g key={s.nome} className="tc-col" style={s.tinte}>
           {tratti.map(([da, a], t) =>
         <g key={da} opacity={t < tratti.length - 1 ? 0.45 : 1}>
-              <polyline fill="none" stroke={s.colore} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" points={s.punti.slice(da, a + 1).map((v, k) => `${px(da + k).toFixed(1)},${py(v).toFixed(1)}`).join(' ')} />
+              <polyline className="tc-tratto" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" points={s.punti.slice(da, a + 1).map((v, k) => `${px(da + k).toFixed(1)},${py(v).toFixed(1)}`).join(' ')} />
             </g>
         )}
-          <circle cx={px(n - 1)} cy={py(s.punti[n - 1])} r="9" fill={s.colore} opacity=".25" />
-          <circle cx={px(n - 1)} cy={py(s.punti[n - 1])} r="4.5" fill={s.colore} />
-          <text className="tc-ora" x={L - dx + 12} y={fine[i] + 5} fill={s.colore}>{num(s.punti[n - 1])}</text>
+          <circle cx={px(n - 1)} cy={py(s.punti[n - 1])} r="9" className="tc-pieno" opacity=".25" />
+          <circle cx={px(n - 1)} cy={py(s.punti[n - 1])} r="4.5" className="tc-pieno" />
+          <text className="tc-ora tc-pieno" x={L - dx + 12} y={fine[i] + 5}>{num(s.punti[n - 1])}</text>
         </g>
       )}
       <text className="tc-data" x={sx} y={H - 6}>{date[0]}</text>
@@ -110,8 +117,6 @@ export function Andamento({ serie, date, tratti, yMin, yMax }) {
     </svg>);
 }
 
-// Fratelli d'Italia e Forza Italia, schiariti, diventerebbero lo stesso blu.
-const COLORI = { 'forza italia': '#5FD0FF' };
 const SIGLE = { "fratelli d'italia": 'FdI', 'sud chiama nord': 'ScN', 'forza italia': 'FI', 'partito democratico': 'Pd', 'movimento 5 stelle': 'M5S', controcorrente: 'CC', lega: 'Lega', 'democrazia cristiana': 'Dc', 'alleanza verdi-sinistra': 'Avs', 'movimento per le autonomie': 'MpA', 'futuro nazionale': 'FN' };
 
 export function Termometri({ liste, scala }) {
@@ -123,7 +128,7 @@ export function Termometri({ liste, scala }) {
       <div className="tc-scala" aria-hidden="true">{tacche.map((t) => <span key={t} style={{ bottom: h(t) }}>{t}%</span>)}</div>
       <ul>
         {liste.map((l) =>
-        <li key={l.nome} style={{ '--c': COLORI[l.nome.toLowerCase()] || luce(l.colore) }} aria-label={`${l.nome}: stima ${pct(l.stima)}, forbice ${num(l.min)}–${num(l.max)}%`}>
+        <li key={l.nome} className="tc-col" style={tinte(l.colore, l.nome)} aria-label={`${l.nome}: stima ${pct(l.stima)}, forbice ${num(l.min)}–${num(l.max)}%`}>
             <b className="tc-val">{num(l.stima)}</b>
             <span className="tc-tubo">
               <i className="tc-banda" style={{ bottom: h(l.min), height: h(l.max - l.min) }} />

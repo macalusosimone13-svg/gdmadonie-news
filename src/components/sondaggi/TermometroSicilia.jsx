@@ -7,7 +7,7 @@ import { supabase } from '@/lib/supabaseClient';
 import { sb44 } from '@/api/supabaseEntities';
 import { useAuth } from '@/lib/AuthContext';
 import { CercaComune, ConfermaComunali } from '@/components/sondaggi/TermometroComuni';
-import { Andamento, Indicatore, Termometri, luce } from '@/components/sondaggi/TermometroConsole';
+import { Andamento, Indicatore, Termometri, tinte } from '@/components/sondaggi/TermometroConsole';
 
 // Termometro Sicilia: stima settimanale di GD Madonie News (NON un sondaggio).
 // I numeri stanno nella tabella `termometro_stime`, una riga per settimana.
@@ -28,8 +28,8 @@ const Approfondisci = ({ titolo, sotto, children, className = '' }) =>
     <div className="termo-apri-corpo">{children}</div>
   </details>;
 
-// La scheda e' sempre notturna, anche col tema chiaro: usa le stesse regole del tema scuro.
-const Notte = ({ children }) => <div className="tc-notte dark"><div className="rd"><div className="wrap-wide termo">{children}</div></div></div>;
+// Fondo a tutta larghezza: chiaro o notturno, segue il tema scelto sul sito.
+const Sfondo = ({ children }) => <div className="tc-sfondo"><div className="wrap-wide termo">{children}</div></div>;
 
 export default function TermometroSicilia() {
   const { user } = useAuth();
@@ -86,13 +86,13 @@ export default function TermometroSicilia() {
   };
 
   if (isLoading) {
-    return <Notte><div style={{ display: 'flex', justifyContent: 'center', padding: '120px 0' }}><Loader2 className="w-6 h-6 animate-spin" style={{ opacity: .5 }} /></div></Notte>;
+    return <Sfondo><div style={{ display: 'flex', justifyContent: 'center', padding: '120px 0' }}><Loader2 className="w-6 h-6 animate-spin" style={{ opacity: .5 }} /></div></Sfondo>;
   }
   if (!stima) {
-    return <Notte><p style={{ textAlign: 'center', padding: '80px 0', opacity: .7 }}>La prima stima del Termometro Sicilia è in preparazione.</p></Notte>;
+    return <Sfondo><p style={{ textAlign: 'center', padding: '80px 0', opacity: .7 }}>La prima stima del Termometro Sicilia è in preparazione.</p></Sfondo>;
   }
 
-  const coalizioni = (d.coalizioni || []).map((c) => ({ ...c, luce: luce(c.colore) }));
+  const coalizioni = (d.coalizioni || []).map((c) => ({ ...c, tinte: tinte(c.colore, c.nome) }));
   const principali = coalizioni.filter((c) => c.principale);
   const altre = coalizioni.filter((c) => !c.principale);
   // Il centrodestra sta a destra, il campo largo a sinistra, le altre in mezzo.
@@ -125,7 +125,7 @@ export default function TermometroSicilia() {
   // le stime prima e dopo non si possono confrontare tra loro.
   const settimane = storia.filter((r) => principali.every((c) => (r.dati?.coalizioni || []).some((x) => x.nome === c.nome)));
   const valoreDi = (r, nome) => r.dati.coalizioni.find((x) => x.nome === nome).valore;
-  const andamento = principali.map((c) => ({ nome: c.nome, colore: c.luce, punti: settimane.map((r) => valoreDi(r, c.nome)) }));
+  const andamento = principali.map((c) => ({ nome: c.nome, tinte: c.tinte, punti: settimane.map((r) => valoreDi(r, c.nome)) }));
   const tratti = settimane.reduce((t, r, k) => {
     if (k === 0 || r.dati.metodo !== settimane[k - 1].dati.metodo) t.push([k, k]); else t[t.length - 1][1] = k;
     return t;
@@ -166,7 +166,7 @@ export default function TermometroSicilia() {
   const primaStima = storia[0]?.settimana || stima.settimana;
 
   return (
-    <Notte>
+    <Sfondo>
       {isAdmin &&
       <div className={`termo-admin ${bozza ? 'bozza' : ''}`}>
           <span>
@@ -193,10 +193,10 @@ export default function TermometroSicilia() {
           </div>
           <div>
             <div className="tc-barra" role="img" aria-label={coalizioni.map((c) => `${c.nome} ${pct(c.valore)}`).join(', ')}>
-              {barra.map((c) => <span key={c.nome} style={{ width: `${c.valore}%`, '--c': c.luce }} />)}
+              {barra.map((c) => <span key={c.nome} className="tc-col" style={{ width: `${c.valore}%`, ...c.tinte }} />)}
             </div>
             <div className="tc-altre">
-              {altre.map((c) => <div key={c.nome} style={{ '--c': c.luce }}><span>{c.nome}</span><b>{pct(c.valore)}</b></div>)}
+              {altre.map((c) => <div key={c.nome} className="tc-col" style={c.tinte}><span>{c.nome}</span><b>{pct(c.valore)}</b></div>)}
             </div>
             <h3>Andamento</h3>
             {settimane.length >= 2 ?
@@ -350,6 +350,6 @@ export default function TermometroSicilia() {
       </div>
 
       <p className="termo-nota">Stima a cura di GD Madonie News. Non è un sondaggio e non ha valore statistico: nessuno è stato intervistato.</p>
-    </Notte>);
+    </Sfondo>);
 
 }

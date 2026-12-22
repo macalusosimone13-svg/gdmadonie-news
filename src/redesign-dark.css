@@ -152,3 +152,6 @@
 .dark .rd .termo-blocco{ border-color:var(--line); }
 .dark .rd .termo .sondaggi-card{ background:linear-gradient(180deg,rgba(24,38,84,.6),rgba(12,20,46,.75)); border:1px solid rgba(143,176,255,.16); box-shadow:none; }
 .dark .rd .termo .termo-minori{ border-top-color:rgba(143,176,255,.16); }
+.dark .rd .tc-sfondo{ --tc-t:#fff; --tc-s:#B4C3EC; --tc-bordo:rgba(143,176,255,.2); --tc-card:linear-gradient(180deg,rgba(24,38,84,.72),rgba(12,20,46,.82)); --tc-velo:rgba(143,176,255,.08); --tc-velo2:rgba(143,176,255,.14); --tc-zona:#DCE6FF; --tc-luce:drop-shadow(0 0 7px rgba(190,210,255,.85)); --tc-punta:0%; --tc-alone:12px; --tc-avviso:#FFD596;
+  background:#070D20 radial-gradient(90% 520px at 50% 0,#1A2C66 0,rgba(26,44,102,0) 100%) no-repeat; }
+.dark .rd .tc-col{ --c:var(--cd); }

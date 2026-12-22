@@ -314,64 +314,67 @@
   .termo-voto { padding:6px 0; }
   .termo-voto .termo-range { margin:7px 0 4px; height:10px; }
   .termo-band.pieno, .dark .rd .termo-band.pieno { opacity:1; }
-  /* Termometro, versione console: sempre notturna */
-  .tc-notte { margin:-26px calc(50% - 50vw) -100px; background:#070D20 radial-gradient(90% 520px at 50% 0,#1A2C66 0,rgba(26,44,102,0) 100%) no-repeat; }
-  .tc-notte > .rd { padding-block:34px 90px; }
-  .tc-console { position:relative; margin-bottom:22px; padding:28px 26px 30px; border-radius:28px; border:1px solid rgba(143,176,255,.18); background:linear-gradient(180deg,rgba(24,38,84,.72),rgba(12,20,46,.82)); }
+  /* Termometro, versione console. Le variabili --tc-* cambiano col tema: qui il chiaro, in fondo a redesign-dark.css lo scuro */
+  .tc-sfondo { --tc-t:#0A1128; --tc-s:#4C587A; --tc-bordo:rgba(47,91,216,.2); --tc-card:linear-gradient(180deg,#fff,#F7F9FF); --tc-velo:rgba(47,91,216,.07); --tc-velo2:rgba(47,91,216,.16); --tc-zona:#0A1128; --tc-luce:drop-shadow(0 2px 4px rgba(10,17,40,.28)); --tc-punta:55%; --tc-alone:7px; --tc-avviso:#8A4B00;
+    margin:-26px calc(50% - 50vw) -100px; padding-block:34px 90px; background:#E9EFFC radial-gradient(90% 520px at 50% 0,#FFFFFF 0,rgba(255,255,255,0) 100%) no-repeat; }
+  .tc-col { --c:var(--cl); }
+  .tc-tratto { fill:none; stroke:var(--c); } .tc-pieno { fill:var(--c); }
+  .tc-console { position:relative; margin-bottom:22px; padding:28px 26px 30px; border-radius:28px; border:1px solid var(--tc-bordo); background:var(--tc-card); }
   .rd section.tc-console { padding:28px 26px 30px; }
   .tc-console header { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:flex-start; gap:12px 20px; margin-bottom:14px; }
-  .rd .tc-console h2 { margin:0 0 4px; font-size:1.45rem; color:#fff; }
-  .tc-console header p { margin:0; max-width:56ch; font-size:14px; line-height:1.45; color:#B4C3EC; }
-  .rd .tc-console h3 { margin:26px 0 8px; font-size:1rem; color:#fff; }
-  .tc-badge { display:inline-flex; align-items:center; gap:6px; padding:6px 12px; border-radius:999px; border:1px solid rgba(255,205,130,.45); color:#FFD596; font-size:12.5px; font-weight:700; }
+  .rd .tc-console h2 { margin:0 0 4px; font-size:1.45rem; color:var(--tc-t); }
+  .tc-console header p { margin:0; max-width:56ch; font-size:14px; line-height:1.45; color:var(--tc-s); }
+  .rd .tc-console h3 { margin:26px 0 8px; font-size:1rem; color:var(--tc-t); }
+  .tc-badge { display:inline-flex; align-items:center; gap:6px; padding:6px 12px; border-radius:999px; border:1px solid var(--tc-avviso); color:var(--tc-avviso); font-size:12.5px; font-weight:700; }
   .tc-due { display:grid; grid-template-columns:minmax(0,1.1fr) minmax(0,1fr); gap:20px 48px; align-items:center; }
   .tc-indicatore svg { display:block; width:100%; max-width:520px; margin:0 auto; overflow:visible; }
-  .tc-zona { fill:none; stroke:#DCE6FF; stroke-width:3; stroke-linecap:round; opacity:.75; }
-  .tc-filo { fill:none; stroke:rgba(143,176,255,.3); stroke-width:1; }
-  .tc-lancetta { fill:#fff; transition:transform 1.5s cubic-bezier(.2,.9,.25,1.08); filter:drop-shadow(0 0 7px rgba(190,210,255,.85)); }
-  .tc-t1 { font-family:'Rubik',sans-serif; font-weight:900; font-size:23px; fill:#fff; }
-  .tc-t2 { font-weight:700; font-size:14px; fill:#DCE6FF; }
-  .tc-t3 { font-weight:600; font-size:12px; fill:#9FB1E0; }
+  .tc-zona { fill:none; stroke:var(--tc-zona); stroke-width:3; stroke-linecap:round; opacity:.75; }
+  .tc-filo { fill:none; stroke:var(--tc-bordo); stroke-width:1; }
+  .tc-lancetta { fill:var(--tc-t); transition:transform 1.5s cubic-bezier(.2,.9,.25,1.08); filter:var(--tc-luce); }
+  .tc-t1 { font-family:'Rubik',sans-serif; font-weight:900; font-size:23px; fill:var(--tc-t); }
+  .tc-t2 { font-weight:700; font-size:14px; fill:var(--tc-t); }
+  .tc-t3 { font-weight:600; font-size:12px; fill:var(--tc-s); }
   .tc-sfida { display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-top:14px; }
   .tc-sfida > div { display:flex; flex-direction:column; gap:3px; }
   .tc-sfida > div:last-child { text-align:right; }
   .tc-num { font-family:'Rubik',sans-serif; font-weight:900; font-size:clamp(3rem,13vw,4.6rem); line-height:.95; letter-spacing:-.03em; color:var(--c); font-variant-numeric:tabular-nums; }
   .tc-num i { font-style:normal; font-size:.42em; letter-spacing:0; margin-left:2px; }
-  .tc-sfida b { margin-top:4px; font-size:16px; color:#fff; }
-  .tc-sfida small { font-size:13px; font-weight:600; color:#B4C3EC; }
+  .tc-sfida b { margin-top:4px; font-size:16px; color:var(--tc-t); }
+  .tc-sfida small { font-size:13px; font-weight:600; color:var(--tc-s); }
   .tc-barra { display:flex; gap:3px; height:12px; margin-top:8px; }
   .tc-barra span { background:var(--c); min-width:4px; border-radius:3px; }
   .tc-barra span:first-child { border-radius:99px 3px 3px 99px; } .tc-barra span:last-child { border-radius:3px 99px 99px 3px; }
   .tc-altre { display:flex; flex-wrap:wrap; gap:8px 22px; margin-top:14px; font-size:14px; }
   .tc-altre div { display:flex; align-items:center; gap:8px; }
   .tc-altre div::before { content:''; width:10px; height:10px; border-radius:50%; background:var(--c); }
-  .tc-altre b { font-family:'Rubik',sans-serif; font-weight:900; color:#fff; }
+  .tc-altre b { font-family:'Rubik',sans-serif; font-weight:900; color:var(--tc-t); }
   .tc-andamento { display:block; width:100%; height:auto; }
-  .tc-riga line { stroke:#8FB0FF; opacity:.16; } .tc-riga text, .tc-data { font-size:12px; font-weight:600; fill:#9FB1E0; }
-  .tc-prima { fill:rgba(143,176,255,.06); } .tc-taglio { stroke:#9FB1E0; stroke-dasharray:3 4; opacity:.7; }
+  .tc-riga line { stroke:var(--tc-t); opacity:.14; } .tc-riga text, .tc-data { font-size:12px; font-weight:600; fill:var(--tc-s); }
+  .tc-prima { fill:var(--tc-velo); } .tc-taglio { stroke:var(--tc-s); stroke-dasharray:3 4; opacity:.7; }
   .tc-ora { font-family:'Rubik',sans-serif; font-weight:900; font-size:16px; }
-  .tc-frase { margin:10px 0 0; font-size:14.5px; line-height:1.5; font-weight:600; color:#fff; }
+  .tc-frase { margin:10px 0 0; font-size:14.5px; line-height:1.5; font-weight:600; color:var(--tc-t); }
   .tc-termometri { position:relative; padding-left:38px; margin:18px 0 20px; --alto:230px; }
   .tc-scala { position:absolute; left:0; right:0; top:30px; height:var(--alto); }
-  .tc-scala span { position:absolute; left:0; right:0; height:0; font-size:12px; font-weight:600; line-height:0; color:#9FB1E0; }
-  .tc-scala span::after { content:''; position:absolute; left:36px; right:0; top:0; border-top:1px solid rgba(143,176,255,.14); }
+  .tc-scala span { position:absolute; left:0; right:0; height:0; font-size:12px; font-weight:600; line-height:0; color:var(--tc-s); }
+  .tc-scala span::after { content:''; position:absolute; left:36px; right:0; top:0; border-top:1px solid var(--tc-velo2); }
   .tc-termometri ul { position:relative; display:flex; justify-content:space-around; gap:2px; list-style:none; margin:0; padding:0; }
   .tc-termometri li { flex:1; min-width:0; display:flex; flex-direction:column; align-items:center; }
-  .tc-val { height:30px; font-family:'Rubik',sans-serif; font-weight:900; font-size:17px; color:#fff; font-variant-numeric:tabular-nums; }
-  .tc-tubo { position:relative; width:22px; height:var(--alto); border-radius:12px 12px 0 0; background:rgba(143,176,255,.1); box-shadow:inset 0 0 0 1px rgba(143,176,255,.22); }
+  .tc-val { height:30px; font-family:'Rubik',sans-serif; font-weight:900; font-size:17px; color:var(--tc-t); font-variant-numeric:tabular-nums; }
+  .tc-tubo { position:relative; width:22px; height:var(--alto); border-radius:12px 12px 0 0; background:var(--tc-velo); box-shadow:inset 0 0 0 1px var(--tc-bordo); }
   .tc-banda { position:absolute; left:-7px; right:-7px; border-radius:9px; background:var(--c); opacity:.28; }
-  .tc-mercurio { position:absolute; left:5px; right:5px; bottom:0; border-radius:7px 7px 0 0; background:linear-gradient(180deg,#fff 0,var(--c) 14px); box-shadow:0 0 12px var(--c); transition:height 1.3s cubic-bezier(.2,.8,.25,1); }
+  .tc-mercurio { position:absolute; left:5px; right:5px; bottom:0; border-radius:7px 7px 0 0; background:linear-gradient(180deg,color-mix(in srgb,var(--c) var(--tc-punta),#fff) 0,var(--c) 14px); box-shadow:0 0 var(--tc-alone) var(--c); transition:height 1.3s cubic-bezier(.2,.8,.25,1); }
   .tc-bulbo { position:relative; display:grid; place-items:center; width:42px; height:42px; margin-top:-5px; border-radius:50%; background:var(--c); }
   .tc-bulbo img { width:34px; height:34px; border-radius:50%; object-fit:cover; background:#fff; }
-  .tc-sigla { margin-top:8px; font-weight:800; font-size:14px; color:#fff; }
+  .tc-sigla { margin-top:8px; font-weight:800; font-size:14px; color:var(--tc-t); }
   .tc-sigla em { display:none; font-style:normal; }
-  .rd .tc-nomi { margin:18px 0 0 -34px; font-size:12.5px; line-height:1.5; color:#B4C3EC; }
-  .rd .tc-spiega { max-width:36ch; margin:10px auto 0; text-align:center; font-size:13.5px; line-height:1.45; color:#B4C3EC; }
-  .tc-termometri small { font-size:11.5px; font-weight:600; color:#B4C3EC; white-space:nowrap; letter-spacing:-.02em; }
+  .rd .tc-nomi { margin:18px 0 0 -34px; font-size:12.5px; line-height:1.5; color:var(--tc-s); }
+  .rd .tc-spiega { max-width:36ch; margin:10px auto 0; text-align:center; font-size:13.5px; line-height:1.45; color:var(--tc-s); }
+  .tc-termometri small { font-size:11.5px; font-weight:600; color:var(--tc-s); white-space:nowrap; letter-spacing:-.02em; }
   @media (min-width:981px){ .tc-sigla em{display:inline} .tc-sigla span, .tc-nomi{display:none} .tc-termometri{--alto:280px} .tc-tubo{width:30px} .tc-val{font-size:22px;height:34px} .tc-scala{top:34px} .tc-termometri small{font-size:13px;letter-spacing:0} }
   @media (max-width:980px){ .tc-due{grid-template-columns:1fr} }
   @media (max-width:520px){ .tc-console, .rd section.tc-console{padding:24px 18px 26px} .tc-termometri{padding-left:34px;margin-inline:-6px} }
   @media (prefers-reduced-motion:reduce){ .tc-lancetta, .tc-mercurio{transition:none} }
+  .termo .sondaggi-card:not(.termo-scenario) { border:1px solid var(--tc-bordo); background:var(--tc-card); box-shadow:none; }
   .termo-apri { padding:0; }
   .termo-apri summary { display:flex; align-items:center; justify-content:space-between; gap:14px; padding:20px 26px; cursor:pointer; list-style:none; border-radius:28px; }
   .termo-apri summary::-webkit-details-marker { display:none; }
