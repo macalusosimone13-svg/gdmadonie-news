@@ -63,7 +63,7 @@ export default function Home() {
     }
   });
   // Solo articoli e video del circolo: le rubriche hanno copertine di solo testo.
-  const nostri = (post?.comunicati || []).filter((p) => postImg(p)).slice(0, 8);
+  const nostri = (post?.comunicati || []).slice(0, 8);
 
   return (
     <PullToRefresh onRefresh={async () => { await Promise.all([refetch(), paesi.refetch()]); }}>
@@ -89,7 +89,7 @@ export default function Home() {
                 </Link>)}
               {nostri.map((p) =>
             <Link key={p.id} to={postLink(p)} className="hf-scheda">
-                  <span className="hf-riquadro"><Foto src={postImg(p)} />{p.media_type === 'video' && <i aria-label="Video">▶</i>}</span>
+                  <span className="hf-riquadro">{postImg(p) ? <Foto src={postImg(p)} /> : <b>{p.title}</b>}{p.media_type === 'video' && <i aria-label="Video">▶</i>}</span>
                   <h3>{p.title}</h3>
                   <small>{fmtDate(p.published_date)}</small>
                 </Link>)}
