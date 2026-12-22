@@ -1,17 +1,9 @@
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { format, isToday, isYesterday } from 'date-fns';
-import { it } from 'date-fns/locale';
 import { supabase } from '@/lib/supabaseClient';
-import { linkNotizia } from '@/lib/paesiLink';
 import { fmtData, linkLegge, titoloLegge } from '@/lib/ars';
-import { fmtDate, metaSource, postLink } from '@/components/redesign/Cards';
 
 const num = (n) => String(n).replace('.', ',');
-const quando = (d) => {
-  const g = new Date(d);
-  return isToday(g) ? 'Oggi' : isYesterday(g) ? 'Ieri' : format(g, 'd MMMM', { locale: it });
-};
 
 export function usePaesiHome() {
   return useQuery({
@@ -34,35 +26,6 @@ export function usePaesiHome() {
       return { comuni: c.data || [], notizie };
     }
   });
-}
-
-export function ScegliPaese({ comuni }) {
-  if (!comuni?.length) return null;
-  return (
-    <nav className="hn-paesi" aria-label="Scegli il tuo paese">
-      {comuni.map((c) => <Link key={c.slug} to={`/paesi/${c.slug}`}>{c.nome}</Link>)}
-    </nav>);
-}
-
-export function DaiPaesi({ notizie }) {
-  if (!notizie?.length) return null;
-  const [prima, ...altre] = notizie.slice(0, 6);
-  return (
-    <div>
-      <div className="section-head-row">
-        <div><span className="section-kicker">Paese per paese</span><h2 className="section-title"><Link to="/paesi">DALLE MADONIE</Link></h2></div>
-      </div>
-      <div className="hn-notizie">
-        {[prima, ...altre].map((n, i) =>
-        <Link key={n.id} to={linkNotizia(n.comune_slug, n)} className={`hn-riga${i === 0 ? ' prima' : ''}`}>
-            <span className="hn-paese">{n.paese}</span>
-            <h3>{n.titolo}</h3>
-            <span className="hn-meta">{quando(n.published_date)}{n.fonte_nome ? ` · ${n.fonte_nome}` : ''}</span>
-          </Link>
-        )}
-      </div>
-      <Link to="/paesi" className="hn-tutte">Tutte le notizie dai paesi →</Link>
-    </div>);
 }
 
 export function PoliticaInBreve() {
@@ -107,24 +70,6 @@ export function PoliticaInBreve() {
             <h3>{titoloLegge(legge)}</h3>
             <span className="hn-meta">Approvata il {fmtData(legge.data)}{legge.favorevoli != null ? ` · ${legge.favorevoli} sì, ${legge.contrari ?? 0} no` : ''}</span>
           </Link>}
-      </div>
-    </div>);
-}
-
-export function ItaliaBreve({ posts, siteContent }) {
-  if (!posts.length) return null;
-  return (
-    <div>
-      <div className="section-head-row">
-        <div><span className="section-kicker">Dalla rassegna stampa</span><h2 className="section-title"><Link to="/rassegna-stampa/nazionale">ITALIA</Link></h2></div>
-      </div>
-      <div className="hn-notizie">
-        {posts.map((p) =>
-        <Link key={p.id} to={postLink(p)} className="hn-riga">
-            <h3>{p.title}</h3>
-            <span className="hn-meta">{metaSource(p, siteContent)} · {fmtDate(p.published_date)}</span>
-          </Link>
-        )}
       </div>
     </div>);
 }
