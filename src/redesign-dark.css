@@ -137,7 +137,6 @@
 .dark .rd .ad-table td{ border-top-color:var(--line); }
 /* sondaggi: scheda Termometro Sicilia */
 .dark .rd .termo-big-pct{ color:var(--txt-strong); }
-.dark .rd .sondaggi-card.termo-scenario{ background:linear-gradient(160deg,#1E3170,#14224F); }
 .dark .rd .termo-lista, .dark .rd .termo-minori{ border-top-color:var(--line); }
 .dark .rd .termo-andamento{ border-top-color:var(--line); }
 .dark .rd .termo-prova th, .dark .rd .termo-prova td{ border-top-color:var(--line); }
