@@ -280,8 +280,10 @@
   .hf-fascia.azzurra { background:#DFE8FC; }
   .hf-fascia.calda { background:var(--caldo); }
   .hf-fascia.ultima .side-box { margin:0; }
-  .hf-fascia .hn-box, .hf-fascia .hf-paesi { background:var(--card,#fff); }
+  .hf-fascia .hn-box, .hf-fascia .hf-paesi { background:#fff; }
+  .dark .hf-fascia .hn-box, .dark .hf-fascia .hf-paesi { background:#0E1735; }
   .dark .hf-fascia.azzurra { background:#14224F; }
+  .rd .hf-fascia.ultima + .cta-final { margin-top:0; }
   .hf-testa { display:flex; align-items:baseline; justify-content:space-between; gap:14px; margin-bottom:16px; }
   .rd .hf-testa h2 { margin:0; font-size:1.7rem; line-height:1.1; text-transform:none; }
   .hf-testa a { padding:8px 0; font-size:14.5px; font-weight:800; color:var(--acc); white-space:nowrap; }
