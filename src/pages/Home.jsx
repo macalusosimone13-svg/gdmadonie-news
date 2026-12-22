@@ -11,6 +11,7 @@ import { ADS_ENABLED } from '@/lib/adsConfig';
 import { sized, fallbackTo } from '@/lib/imgSize';
 import { Card, Lead, TrendBox, postImg, fmtDate, postLink, usePortrait } from '@/components/redesign/Cards';
 import { Newsletter, FollowStats } from '@/components/redesign/SideBoxes';
+import { DaiPaesi, ItaliaBreve, PoliticaInBreve, ScegliPaese, usePaesiHome } from '@/components/home/HomeNuova';
 import { format } from 'date-fns';
 import { it } from 'date-fns/locale';
 
@@ -19,7 +20,6 @@ import { it } from 'date-fns/locale';
 // una loro sezione a parte (menu "GD Madonie" > "News GD"), esattamente
 // come gia' separato nella pagina GDMadonie.jsx — qui non vanno mescolate.
 const GD_CATS = ['comunicato'];
-const TOPICS = 'SPOPOLAMENTO · SANITÀ · TRASPORTI · LAVORO · SCUOLA · AREE INTERNE · DIRITTI · AMBIENTE ·';
 
 function Featured({ post, isEvent, siteContent }) {
   // Per i post video si usa la copertina (poster), non il file .mp4.
@@ -82,6 +82,7 @@ function NewsBlock({ kicker, title, to, lead, cards, side, siteContent, aside })
 
 export default function Home() {
   const { data: siteContent } = useSiteContent();
+  const paesi = usePaesiHome();
 
   const postsQuery = useQuery({
     queryKey: ['home-posts'],
@@ -110,7 +111,7 @@ export default function Home() {
     sort((a, b) => new Date(b._type === 'event' ? b.date : b.published_date || 0) - new Date(a._type === 'event' ? a.date : a.published_date || 0));
   }, [postsQuery.data, eventsQuery.data]);
 
-  const refresh = async () => { await Promise.all([postsQuery.refetch(), eventsQuery.refetch()]); };
+  const refresh = async () => { await Promise.all([postsQuery.refetch(), eventsQuery.refetch(), paesi.refetch()]); };
 
   const now = Date.now();
   const DAY_MS = 24 * 60 * 60 * 1000;
@@ -129,7 +130,7 @@ export default function Home() {
   const heroPost =
   posts.find((p) => isImminentEvent(p) && hasRealImage(p)) ||
   posts.find((p) => isFreshComunicato(p) && hasRealImage(p)) ||
-  posts.find((p) => p._type !== 'event' && hasRealImage(p));
+  posts.find((p) => p._type !== 'event' && GD_CATS.includes(p.category) && hasRealImage(p));
   const heroIsEvent = heroPost?._type === 'event';
 
   const gdPosts = posts.filter((p) => p._type !== 'event' && GD_CATS.includes(p.category) && p !== heroPost);
@@ -144,22 +145,23 @@ export default function Home() {
   return (
     <PullToRefresh onRefresh={refresh}>
       <div>
-        <section className="hero">
+        <section className="hero hn-hero">
           <div className="hero-glow" aria-hidden="true" />
           <div className="hero-inner">
             <span className="kicker">L'informazione dei Giovani Democratici delle Madonie</span>
-            <h1>LE MADONIE<br /><span className="accent">NON SI</span><br />RACCONTANO<br />DA SOLE</h1>
-            <div className="hero-actions">
-              <Link to="/rassegna-stampa" className="btn-pill btn-blu">Leggi le notizie</Link>
-              <a href="#partecipa" className="btn-pill btn-outline">Dì la tua</a>
-            </div>
+            <h1>LE MADONIE <span className="accent">NON SI</span> RACCONTANO DA SOLE</h1>
+            <p className="hn-domanda">Cosa succede nel tuo paese?</p>
           </div>
+          <ScegliPaese comuni={paesi.data?.comuni} />
         </section>
-        <div className="marquee"><div className="marquee-track">{[0, 1, 2, 3].map((i) => <span key={i} aria-hidden={i > 0 || undefined}>{TOPICS}{'\u00a0'}</span>)}</div></div>
+
+        <div className="wrap hn-blocco">
+          {paesi.isLoading ? <div className="skel" style={{ height: 360 }} /> : <DaiPaesi notizie={paesi.data?.notizie} />}
+        </div>
 
         {loading ?
         <div className="featured-wrap"><div className="wrap"><div className="skel" style={{ height: 360 }} /></div></div> :
-        heroPost && <Featured post={heroPost} isEvent={heroIsEvent} siteContent={siteContent} />}
+        heroPost && <div className="hn-evidenza"><Featured post={heroPost} isEvent={heroIsEvent} siteContent={siteContent} /></div>}
 
         <section style={{ paddingTop: 40 }}><div className="wrap">
           {!loading &&
@@ -170,17 +172,13 @@ export default function Home() {
               aside={<><EventsBox events={upcomingEvents} /><Newsletter /><FollowStats /></>} />
               </Reveal>
               {ADS_ENABLED && <AdSlot slot="2333170743" />}
+              <Reveal><div className="hn-blocco"><PoliticaInBreve /></div></Reveal>
               <Reveal>
-                <NewsBlock kicker="Dalla rassegna stampa" title="POLITICA NAZIONALE" to="/rassegna-stampa/nazionale" siteContent={siteContent}
-              lead={nazionale[0]} cards={nazionale.slice(1, 4)} side={nazionale.slice(4, 8)} />
-              </Reveal>
-              {ADS_ENABLED && <AdSlot slot="5129407821" format="fluid" layoutKey="-gc+9-1l-2m+az" />}
-              <Reveal>
-                <NewsBlock kicker="Dalla rassegna stampa" title="POLITICA REGIONALE" to="/rassegna-stampa/regionale" siteContent={siteContent}
+                <NewsBlock kicker="Dalla rassegna stampa" title="POLITICA SICILIANA" to="/rassegna-stampa/regionale" siteContent={siteContent}
               lead={regionale[0]} cards={regionale.slice(1, 4)} side={regionale.slice(4, 8)} />
               </Reveal>
-              {!heroPost && !gdPosts.length && !nazionale.length && !regionale.length &&
-            <div style={{ textAlign: 'center', padding: '64px 0', opacity: .6 }}>Nessuna notizia trovata.</div>}
+              {ADS_ENABLED && <AdSlot slot="5129407821" format="fluid" layoutKey="-gc+9-1l-2m+az" />}
+              <Reveal><div className="hn-blocco"><ItaliaBreve posts={nazionale.slice(0, 4)} siteContent={siteContent} /></div></Reveal>
             </>}
         </div></section>
 
