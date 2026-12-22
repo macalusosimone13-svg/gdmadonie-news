@@ -138,26 +138,34 @@ export function ConfermaComunali({ stime, className = '' }) {
   const peggio = righe.filter((r) => r.scarto <= -4).map((r) => r.nome);
   const elenco = (a) => a.length > 1 ? `${a.slice(0, -1).join(', ')} e ${a[a.length - 1]}` : a[0];
   const dal = Math.min(...righe.map((r) => r.dal)), al = Math.max(...righe.map((r) => r.al));
-  const max = Math.max(1, ...righe.map((r) => r.tenuta));
+  const su10 = (r) => Math.min(10, Math.max(0, Math.round(r.tenuta * 10)));
+  const esempio = righe[righe.length - 1]; // chi ha perso di più: è il caso più facile da leggere
 
   return (
     <details className={`sondaggi-card termo-apri ${className}`}>
       <summary><span><b>Cosa dicono le Comunali</b><small>Chi potremmo sottovalutare o sopravvalutare</small></span><ChevronDown size={20} aria-hidden="true" /></summary>
       <div className="termo-apri-corpo">
-      <p className="termo-testo"><b>A cosa serve.</b> Un sondaggio chiede, qui invece si è votato davvero. Guardiamo quanti voti ha tenuto ogni partito nei comuni andati alle urne tra il {dal} e il {al}, rispetto alle Regionali 2022 negli stessi comuni. Se non va d'accordo con la nostra stima, è un campanello d'allarme.</p>
-      <div className="termo-verdetto primo">
-        {meglio.length + peggio.length === 0 ? <><b>Nessun allarme.</b> Chi tiene meglio nelle Comunali è anche chi tiene meglio nella nostra stima.</> :
-        <>
-            {meglio.length > 0 && <div><b>Forse li sottovalutiamo:</b> {elenco(meglio)}.</div>}
-            {peggio.length > 0 && <div><b>Forse li sopravvalutiamo:</b> {elenco(peggio)}.</div>}</>}
+      <p className="termo-testo"><b>Chi ha perso meno voti dal 2022?</b> Confrontiamo le Regionali 2022 con le Comunali {dal}–{al}, negli stessi comuni.</p>
+      <div className="termo-esempio">
+        <b>Come si legge</b>
+        <p>{esempio.nome}: nel 2022 lo votavano circa {Math.round(esempio.regionali)} persone su 100, alle Comunali {Math.round(esempio.comunali)}. Di ogni 10 voti ne ha tenuti circa {su10(esempio)}: per questo vedi {su10(esempio)} quadratini pieni.</p>
       </div>
       {righe.map((r) =>
-      <div className="termo-voto" key={r.nome}>
-          <div className="termo-riga-testa"><span>{r.nome}</span><span><b>{pct(r.comunali)}</b> <small>· nel 2022 {pct(r.regionali)}</small></span></div>
-          <div className="termo-range"><span className="termo-band pieno" style={{ left: 0, width: `${r.tenuta / max * 100}%`, background: 'var(--acc)' }} /></div>
+      <div className="termo-tenuta" key={r.nome}>
+          <div className="termo-riga-testa"><span>{r.nome}</span><b>{su10(r)} su 10</b></div>
+          <div className="termo-quadratini" aria-hidden="true">{Array.from({ length: 10 }, (_, i) => <i key={i} className={i < su10(r) ? 'pieno' : ''} />)}</div>
+          <small>Da circa {Math.round(r.regionali)} a {Math.round(r.comunali)} voti su 100</small>
         </div>
       )}
-      <div className="termo-piccolo">Più lunga è la barra, più la lista ha tenuto. Quasi tutte scendono perché nei comuni molti voti vanno alle liste civiche: conta l'ordine, non la percentuale. Valgono solo i comuni in cui la lista si è presentata (da {Math.min(...righe.map((r) => r.comuni))} a {Math.max(...righe.map((r) => r.comuni))} per partito). È un controllo e non cambia la stima.</div>
+      <p className="termo-testo"><b>Attenzione:</b> tanti quadratini non vogliono dire che un partito è forte, ma che ha perso poco. Quasi tutti scendono perché nei comuni molti votano liste civiche: guarda chi ha tenuto più degli altri.</p>
+      <div className="termo-verdetto primo">
+        <div><b>Cosa ci dice sulla nostra stima</b></div>
+        {meglio.length + peggio.length === 0 ? <div>Nessun allarme: chi tiene meglio nelle Comunali tiene meglio anche nella nostra stima.</div> :
+        <>
+            {meglio.length > 0 && <div>Hanno tenuto meglio di quanto diciamo noi, forse li sottovalutiamo: <b>{elenco(meglio)}</b>.</div>}
+            {peggio.length > 0 && <div>Hanno tenuto peggio, forse li sopravvalutiamo: <b>{elenco(peggio)}</b>.</div>}</>}
+      </div>
+      <div className="termo-piccolo">Contano solo i comuni in cui il partito si è presentato con la sua lista: da {Math.min(...righe.map((r) => r.comuni))} a {Math.max(...righe.map((r) => r.comuni))} per partito. È un controllo e non cambia la stima.</div>
       </div>
     </details>);
 }
