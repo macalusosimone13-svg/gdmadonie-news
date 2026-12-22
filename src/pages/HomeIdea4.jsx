@@ -18,19 +18,11 @@ const Testa = ({ titolo, to, tutte }) =>
     {to && <Link to={to}>{tutte || 'Vedi tutto'} →</Link>}
   </div>;
 
-// Le notizie dei paesi che scorrono, al posto della scritta con i temi.
-function Striscia({ notizie }) {
-  if (!notizie?.length) return <div className="hf-striscia" />;
-  const giro = notizie.slice(0, 8);
-  return (
-    <div className="hf-striscia">
-      <b><i aria-hidden="true" />Dai paesi</b>
-      <div className="hf-corsa"><div>
-        {[0, 1].map((k) => giro.map((n) =>
-        <Link key={`${k}-${n.id}`} to={linkNotizia(n.comune_slug, n)} aria-hidden={k === 1 || undefined} tabIndex={k === 1 ? -1 : undefined}>{n.titolo}</Link>))}
-      </div></div>
-    </div>);
-}
+const TOPICS = 'SPOPOLAMENTO · SANITÀ · TRASPORTI · LAVORO · SCUOLA · AREE INTERNE · DIRITTI · AMBIENTE ·';
+
+// Una notizia per paese, le quattro piu' recenti.
+const unaPerPaese = (notizie = []) => notizie.filter((n, i) => notizie.findIndex((x) => x.comune_slug === n.comune_slug) === i).slice(0, 4);
+const senzaPaese = (n) => n.titolo.replace(new RegExp(`^${n.paese}\\s*[:,]\\s*`, 'i'), '').replace(/^./, (c) => c.toUpperCase());
 
 // Foto a tutta larghezza con il titolo sopra, poi le altre con la miniatura.
 function BloccoFoto({ titolo, to, posts, siteContent }) {
@@ -82,7 +74,7 @@ export default function HomeIdea4() {
             <h1>LE MADONIE<br /><span className="accent">NON SI</span><br />RACCONTANO<br />DA SOLE</h1>
           </div>
         </section>
-        <Striscia notizie={paesi.data?.notizie} />
+        <div className="marquee"><div className="marquee-track">{[0, 1, 2, 3].map((i) => <span key={i} aria-hidden={i > 0 || undefined}>{TOPICS}{'\u00a0'}</span>)}</div></div>
 
         <div className="hf-sezione">
           <div className="wrap"><Testa titolo="GD Madonie" to="/gd-madonie" /></div>
@@ -97,16 +89,13 @@ export default function HomeIdea4() {
             </div>}
         </div>
 
-        <div className="hf-sezione">
-          <div className="wrap"><Testa titolo="Dalle Madonie" to="/paesi" tutte="Tutti i paesi" /></div>
-          <div className="hf-scorri">
-            {(paesi.data?.notizie || []).slice(0, 10).map((n, i) =>
-            <Link key={n.id} to={linkNotizia(n.comune_slug, n)} className={`hf-paese t${i % 3}`}>
-                <b>{n.paese}</b>
-                <h3>{n.titolo.replace(new RegExp(`^${n.paese}\\s*[:,]\\s*`, 'i'), '').replace(/^./, (c) => c.toUpperCase())}</h3>
-                <small>{n.tema ? `${n.tema} · ` : ''}{fmtDate(n.published_date)}</small>
-              </Link>)}
+        <div className="wrap hf-sezione">
+          <Testa titolo="Dalle Madonie" />
+          <div className="hf-paesi">
+            {unaPerPaese(paesi.data?.notizie).map((n) =>
+            <Link key={n.id} to={linkNotizia(n.comune_slug, n)}><b>{n.paese}</b><h3>{senzaPaese(n)}</h3></Link>)}
           </div>
+          <Link to="/paesi" className="hf-tutti">Cerca il tuo paese →</Link>
         </div>
 
         <BloccoFoto titolo="Sicilia" to="/rassegna-stampa/regionale" posts={post?.sicilia || []} siteContent={siteContent} />
