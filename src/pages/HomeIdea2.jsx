@@ -32,7 +32,12 @@ export default function HomeIdea2() {
     const gd = da(post?.gd, 'gd', 'GD Madonie'), si = da(post?.sicilia, 'sicilia', 'Sicilia'), na = da(post?.italia, 'italia', 'Italia');
     if (filtro !== 'tutto') return { paesi: p, gd, sicilia: si, italia: na }[filtro].slice(0, 15);
     // In "Tutto" i paesi pesano di piu', la politica nazionale di meno.
-    return [...p.slice(0, 8), ...gd.slice(0, 2), ...si.slice(0, 5), ...na.slice(0, 2)].sort((a, b) => new Date(b.data) - new Date(a.data));
+    return [...p.slice(0, 8), ...gd.slice(0, 2), ...si.slice(0, 5), ...na.slice(0, 2)].sort((a, b) => {
+      const ga = format(new Date(a.data), 'yyyy-MM-dd'), gb = format(new Date(b.data), 'yyyy-MM-dd');
+      if (ga !== gb) return ga < gb ? 1 : -1;
+      // Stesso giorno: prima i paesi.
+      return (b.area === 'paesi') - (a.area === 'paesi') || new Date(b.data) - new Date(a.data);
+    });
   }, [post, paesi.data, filtro, grande]);
 
   return (
