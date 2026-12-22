@@ -142,18 +142,18 @@ export function ConfermaComunali({ stime, className = '' }) {
 
   return (
     <details className={`sondaggi-card termo-apri ${className}`}>
-      <summary><span><b>Le Comunali confermano?</b><small>Il voto vero nei comuni, come controllo</small></span><ChevronDown size={20} aria-hidden="true" /></summary>
+      <summary><span><b>Cosa dicono le Comunali</b><small>Chi potremmo sottovalutare o sopravvalutare</small></span><ChevronDown size={20} aria-hidden="true" /></summary>
       <div className="termo-apri-corpo">
-      <div className="card-meta">Voto vero nei comuni {dal}–{al}, confrontato con le Regionali 2022 negli stessi comuni</div>
-      <p className="termo-verdetto primo">
-        {meglio.length + peggio.length === 0 ? <><b>Sì, in gran parte.</b> Chi regge meglio nelle Comunali è anche chi regge meglio nella nostra stima.</> :
-        <><b>Solo in parte.</b>
-            {meglio.length > 0 && <> {elenco(meglio)} {meglio.length > 1 ? 'reggono' : 'regge'} nei comuni meglio di quanto dica la nostra stima.</>}
-            {peggio.length > 0 && <> {elenco(peggio)} {peggio.length > 1 ? 'reggono' : 'regge'} meno.</>}</>}
-      </p>
+      <p className="termo-testo"><b>A cosa serve.</b> Un sondaggio chiede, qui invece si è votato davvero. Guardiamo quanti voti ha tenuto ogni partito nei comuni andati alle urne tra il {dal} e il {al}, rispetto alle Regionali 2022 negli stessi comuni. Se non va d'accordo con la nostra stima, è un campanello d'allarme.</p>
+      <div className="termo-verdetto primo">
+        {meglio.length + peggio.length === 0 ? <><b>Nessun allarme.</b> Chi tiene meglio nelle Comunali è anche chi tiene meglio nella nostra stima.</> :
+        <>
+            {meglio.length > 0 && <div><b>Forse li sottovalutiamo:</b> {elenco(meglio)}.</div>}
+            {peggio.length > 0 && <div><b>Forse li sopravvalutiamo:</b> {elenco(peggio)}.</div>}</>}
+      </div>
       {righe.map((r) =>
       <div className="termo-voto" key={r.nome}>
-          <div className="termo-riga-testa"><span>{r.nome}</span><span><b>{pct(r.comunali)}</b> <small>· era {pct(r.regionali)}</small></span></div>
+          <div className="termo-riga-testa"><span>{r.nome}</span><span><b>{pct(r.comunali)}</b> <small>· nel 2022 {pct(r.regionali)}</small></span></div>
           <div className="termo-range"><span className="termo-band pieno" style={{ left: 0, width: `${r.tenuta / max * 100}%`, background: 'var(--acc)' }} /></div>
         </div>
       )}
